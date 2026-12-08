@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sales_report_pivot" model="ir.ui.view">
+        <field name="name">business.sales.report.pivot</field>
+        <field name="model">business.sales.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Ventas por sucursal" sample="1">
+                <field name="team_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sales_report_graph" model="ir.ui.view">
+        <field name="name">business.sales.report.graph</field>
+        <field name="model">business.sales.report</field>
+        <field name="arch" type="xml">
+            <graph string="Ventas por sucursal" type="bar" stacked="1" sample="1">
+                <field name="date" interval="month"/>
+                <field name="team_id"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_sales_report_list" model="ir.ui.view">
+        <field name="name">business.sales.report.list</field>
+        <field name="model">business.sales.report</field>
+        <field name="arch" type="xml">
+            <list string="Ventas" create="False" edit="False" delete="False">
+                <field name="date"/>
+                <field name="order_id"/>
+                <field name="team_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="partner_id"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="amount" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sales_report_search" model="ir.ui.view">
+        <field name="name">business.sales.report.search</field>
+        <field name="model">business.sales.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="team_id"/>
+                <field name="user_id"/>
+                <field name="partner_id"/>
+                <filter name="filter_date" string="Fecha" date="date"/>
+                <group>
+                    <filter name="group_team" string="Sucursal" context="{'group_by': 'team_id'}"/>
+                    <filter name="group_user" string="Vendedor" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_month" string="Mes" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_sales_report" model="ir.actions.act_window">
+        <field name="name">Ventas por sucursal</field>
+        <field name="res_model">business.sales.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+    </record>
+</odoo>

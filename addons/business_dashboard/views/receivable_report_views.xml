@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_receivable_report_list" model="ir.ui.view">
+        <field name="name">business.receivable.report.list</field>
+        <field name="model">business.receivable.report</field>
+        <field name="arch" type="xml">
+            <list string="Cuentas por cobrar" create="False" edit="False" delete="False"
+                  decoration-danger="days_overdue &gt; 30" decoration-warning="days_overdue &gt; 0 and days_overdue &lt;= 30">
+                <field name="partner_id"/>
+                <field name="source" widget="badge"/>
+                <field name="document"/>
+                <field name="move_id" optional="hide"/>
+                <field name="installment_id" optional="hide"/>
+                <field name="due_date"/>
+                <field name="days_overdue"/>
+                <field name="bucket"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="amount" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_receivable_report_pivot" model="ir.ui.view">
+        <field name="name">business.receivable.report.pivot</field>
+        <field name="model">business.receivable.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Antigüedad de cuentas por cobrar" sample="1">
+                <field name="partner_id" type="row"/>
+                <field name="bucket" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_receivable_report_graph" model="ir.ui.view">
+        <field name="name">business.receivable.report.graph</field>
+        <field name="model">business.receivable.report</field>
+        <field name="arch" type="xml">
+            <graph string="Antigüedad de cuentas por cobrar" type="bar" sample="1">
+                <field name="bucket"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_receivable_report_search" model="ir.ui.view">
+        <field name="name">business.receivable.report.search</field>
+        <field name="model">business.receivable.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="document"/>
+                <filter name="filter_overdue" string="Vencido" domain="[('days_overdue', '&gt;', 0)]"/>
+                <filter name="filter_over_30" string="Más de 30 días" domain="[('days_overdue', '&gt;', 30)]"/>
+                <separator/>
+                <filter name="filter_invoice" string="Facturas" domain="[('source', '=', 'invoice')]"/>
+                <filter name="filter_leasing" string="Cuotas de leasing" domain="[('source', '=', 'leasing')]"/>
+                <group>
+                    <filter name="group_partner" string="Cliente" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_bucket" string="Antigüedad" context="{'group_by': 'bucket'}"/>
+                    <filter name="group_source" string="Origen" context="{'group_by': 'source'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_receivable_report" model="ir.actions.act_window">
+        <field name="name">Cuentas por cobrar</field>
+        <field name="res_model">business.receivable.report</field>
+        <field name="view_mode">pivot,list,graph</field>
+    </record>
+</odoo>

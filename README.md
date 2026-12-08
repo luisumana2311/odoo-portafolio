@@ -190,6 +190,41 @@ Y registrar en Meta las dos plantillas, en español (`es`), categoría *Utility*
 petición, plantilla según el caso, que el correo siga saliendo, omisiones, errores de Meta y de red,
 configuración incompleta y permisos de cobros. Y 7 del simulador.
 
+## Tablero de ventas y cuentas por cobrar
+
+El módulo [`addons/business_dashboard`](addons/business_dashboard) añade el menú **Tablero** con
+una pantalla para gerencia: ventas por sucursal y antigüedad de las cuentas por cobrar, incluidas
+las cuotas de leasing. Lo ven los gerentes de ventas y el equipo de facturación; cada uno ve solo
+la parte a la que tiene acceso.
+
+| Tablero | Detalle al hacer clic en "1-30 días" |
+|---|---|
+| ![Tablero de ventas y cobros](docs/img/dashboard_ventas_cobros.jpg) | ![Detalle de cuentas por cobrar](docs/img/dashboard_detalle_cobros.jpg) |
+
+**Qué muestra**
+- Indicadores: ventas del mes (con la variación contra el mes anterior), ventas del año, saldo por
+  cobrar, saldo vencido y cuotas de leasing vencidas.
+- Ventas confirmadas sin impuestos de los últimos 12 meses, apiladas por sucursal (en Odoo, cada
+  sucursal es un equipo de ventas). Más de 8 sucursales se agrupan en "Otras".
+- Antigüedad del saldo: al día, 1-30, 31-60, 61-90 y más de 90 días, más los 5 clientes con más
+  saldo vencido.
+- Cada gráfico lleva su tabla con las cifras exactas, y todo es clicable: una barra, un indicador o
+  un cliente abren la lista filtrada, que se puede pasar a tabla dinámica o exportar a Excel.
+
+**Cómo está hecho**
+- Dos modelos de reporte de solo lectura (`_auto = False`) sobre una consulta SQL:
+  `business.sales.report` (pedidos confirmados, convertidos a la moneda de la compañía) y
+  `business.receivable.report`, que une las facturas y notas de crédito pendientes con las cuotas
+  de leasing vencidas o que vencen en los próximos 30 días.
+- Los modelos declaran `_depends`, así Odoo guarda los cambios pendientes antes de consultar y el
+  reporte nunca muestra datos desactualizados dentro de la misma operación.
+- La pantalla es un componente OWL con Chart.js (el que ya trae Odoo). Los colores siguen una paleta
+  validada para daltonismo.
+- Reglas multicompañía: cada usuario ve solo los datos de sus compañías.
+
+**Pruebas**: 8, que cubren solo pedidos confirmados, ventas por sucursal, tramos de antigüedad,
+notas de crédito, facturas pagadas, cuotas de leasing y permisos por rol.
+
 ## Usuarios, roles y permisos
 
 [`scripts/setup_users.py`](scripts/setup_users.py) crea por XML-RPC cuatro usuarios de prueba,

@@ -1,0 +1,101 @@
+.o_business_dashboard {
+    background: $o-webclient-background-color;
+
+    .o_bd_kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 1rem;
+    }
+
+    .o_bd_kpi {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .15rem;
+        text-align: left;
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-radius: 8px;
+        padding: .9rem 1rem;
+        cursor: pointer;
+        transition: border-color .15s;
+
+        &:hover, &:focus-visible {
+            border-color: $o-action;
+        }
+    }
+
+    .o_bd_kpi_label {
+        color: $text-muted;
+        font-size: .85rem;
+    }
+
+    .o_bd_kpi_value {
+        font-size: 1.6rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+    }
+
+    .o_bd_kpi_sub {
+        color: $text-muted;
+        font-size: .8rem;
+    }
+
+    .o_bd_card {
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+
+        h4 {
+            font-size: 1.05rem;
+            margin: 0;
+        }
+    }
+
+    .o_bd_hint {
+        color: $text-muted;
+        font-size: .8rem;
+        margin: .25rem 0 .75rem;
+    }
+
+    .o_bd_chart {
+        position: relative;
+        height: 280px;
+    }
+
+    .o_bd_table td, .o_bd_table th {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .o_bd_swatch {
+        display: inline-block;
+        width: .7rem;
+        height: .7rem;
+        border-radius: 2px;
+        margin-right: .5rem;
+        vertical-align: baseline;
+    }
+
+    .o_bd_clickable {
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(0, 0, 0, .03);
+        }
+    }
+
+    .o_bd_top {
+        padding-left: 1.2rem;
+
+        li {
+            padding: .2rem 0;
+
+            span:first-child {
+                display: inline-block;
+                min-width: 60%;
+            }
+        }
+    }
+}

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="business_dashboard.Dashboard">
+        <div class="o_action o_business_dashboard h-100 overflow-auto">
+            <div class="container-fluid py-3 px-4">
+                <h2 class="mb-3">Ventas y cobros</h2>
+
+                <t t-set="data" t-value="state.data"/>
+                <p t-if="!data.sales and !data.receivables" class="text-muted">
+                    No tienes permiso para ver los reportes de ventas ni de cuentas por cobrar.
+                </p>
+
+                <!-- Indicators -->
+                <div class="o_bd_kpis mb-4">
+                    <t t-if="data.sales">
+                        <button class="o_bd_kpi" t-on-click="() => this.openSales()">
+                            <span class="o_bd_kpi_label">Ventas del mes</span>
+                            <span class="o_bd_kpi_value" t-esc="data.sales.kpis.month.display"/>
+                            <span class="o_bd_kpi_sub">
+                                <t t-esc="data.sales.kpis.month.orders"/> pedido(s)
+                                <t t-if="data.sales.kpis.month.change_pct !== null">
+                                    · <span t-att-class="data.sales.kpis.month.change_pct >= 0 ? 'text-success' : 'text-danger'">
+                                        <t t-esc="data.sales.kpis.month.change_pct >= 0 ? '▲' : '▼'"/>
+                                        <t t-esc="Math.abs(data.sales.kpis.month.change_pct)"/>%
+                                    </span> vs. mes anterior
+                                </t>
+                            </span>
+                        </button>
+                        <button class="o_bd_kpi" t-on-click="() => this.openSales()">
+                            <span class="o_bd_kpi_label">Ventas del año</span>
+                            <span class="o_bd_kpi_value" t-esc="data.sales.kpis.year.display"/>
+                            <span class="o_bd_kpi_sub"><t t-esc="data.sales.kpis.year.orders"/> pedido(s)</span>
+                        </button>
+                    </t>
+                    <t t-if="data.receivables">
+                        <button class="o_bd_kpi" t-on-click="() => this.openReceivables()">
+                            <span class="o_bd_kpi_label">Por cobrar</span>
+                            <span class="o_bd_kpi_value" t-esc="data.receivables.kpis.total.display"/>
+                            <span class="o_bd_kpi_sub">Facturas y cuotas de leasing</span>
+                        </button>
+                        <button class="o_bd_kpi" t-on-click="() => this.openReceivables({ overdueOnly: true })">
+                            <span class="o_bd_kpi_label">Vencido</span>
+                            <span class="o_bd_kpi_value" t-esc="data.receivables.kpis.overdue.display"/>
+                            <span class="o_bd_kpi_sub"><t t-esc="data.receivables.kpis.overdue.pct"/>% de lo que se debe</span>
+                        </button>
+                        <button class="o_bd_kpi" t-on-click="() => this.openReceivables({ overdueOnly: true, source: 'leasing' })">
+                            <span class="o_bd_kpi_label">Cuotas de leasing vencidas</span>
+                            <span class="o_bd_kpi_value" t-esc="data.receivables.kpis.leasing_overdue.count"/>
+                            <span class="o_bd_kpi_sub">por <t t-esc="data.receivables.kpis.leasing_overdue.display"/></span>
+                        </button>
+                    </t>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Sales by branch -->
+                    <div t-if="data.sales" class="col-12 col-xl-7">
+                        <section class="o_bd_card h-100">
+                            <header class="d-flex justify-content-between align-items-baseline">
+                                <h4>Ventas por sucursal, últimos 12 meses</h4>
+                                <a href="#" t-on-click.prevent="() => this.openSales()">Ver detalle</a>
+                            </header>
+                            <p class="o_bd_hint">Pedidos confirmados, sin impuestos. Haz clic en una barra para ver sus pedidos.</p>
+                            <div class="o_bd_chart"><canvas t-ref="salesChart" aria-label="Gráfico de barras apiladas de ventas mensuales por sucursal" role="img"/></div>
+                            <table class="table table-sm o_bd_table mt-3 mb-0">
+                                <thead><tr><th>Sucursal</th><th class="text-end">Ventas 12 meses</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="salesSeries" t-as="s" t-key="s.id">
+                                        <td><span class="o_bd_swatch" t-attf-style="background: {{ s.color }}"/><t t-esc="s.name"/></td>
+                                        <td class="text-end" t-esc="s.total_display"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </section>
+                    </div>
+
+                    <!-- Receivables by age -->
+                    <div t-if="data.receivables" class="col-12 col-xl-5">
+                        <section class="o_bd_card h-100">
+                            <header class="d-flex justify-content-between align-items-baseline">
+                                <h4>Cuentas por cobrar por antigüedad</h4>
+                                <a href="#" t-on-click.prevent="() => this.openReceivables()">Ver detalle</a>
+                            </header>
+                            <p class="o_bd_hint">Facturas pendientes (netas de notas de crédito) y cuotas de leasing que vencen en los próximos 30 días o ya vencieron.</p>
+                            <div class="o_bd_chart"><canvas t-ref="agingChart" aria-label="Gráfico de barras del saldo por cobrar según días de atraso" role="img"/></div>
+                            <table class="table table-sm o_bd_table mt-3 mb-0">
+                                <thead><tr><th>Antigüedad</th><th class="text-end">Documentos</th><th class="text-end">Saldo</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="data.receivables.buckets" t-as="b" t-key="b.key"
+                                        class="o_bd_clickable" t-on-click="() => this.openReceivables({ bucket: b.key })">
+                                        <td><span class="o_bd_swatch" t-attf-style="background: {{ bucketColors[b_index] }}"/><t t-esc="b.label"/></td>
+                                        <td class="text-end" t-esc="b.count"/>
+                                        <td class="text-end" t-esc="b.display"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <t t-if="data.receivables.top_overdue.length">
+                                <h5 class="mt-4">Clientes con más saldo vencido</h5>
+                                <ol class="o_bd_top mb-0">
+                                    <li t-foreach="data.receivables.top_overdue" t-as="p" t-key="p.partner_id"
+                                        class="o_bd_clickable" t-on-click="() => this.openReceivables({ overdueOnly: true, partnerId: p.partner_id })">
+                                        <span t-esc="p.name"/><span class="text-end" t-esc="p.display"/>
+                                    </li>
+                                </ol>
+                            </t>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
