@@ -15,6 +15,7 @@ docker compose up -d
 
 - Odoo: http://localhost:8069
 - PostgreSQL: `localhost:5432` (usuario/clave según `.env`)
+- Mailpit: http://localhost:8025, bandeja que atrapa todos los correos que envía Odoo (no salen a internet)
 
 La primera vez, Odoo muestra el gestor de bases de datos: crea una base (p. ej. `demo`)
 con datos de ejemplo. La contraseña maestra está en `config/odoo.conf` (`admin_passwd`).
@@ -22,7 +23,7 @@ con datos de ejemplo. La contraseña maestra está en `config/odoo.conf` (`admin
 ## Estructura
 
 ```
-docker-compose.yml   # servicios db + odoo
+docker-compose.yml   # servicios db + odoo + mailpit
 config/odoo.conf     # configuración del servidor Odoo
 addons/              # módulos propios (montados en /mnt/extra-addons)
 ```
@@ -44,20 +45,37 @@ la opción de compra (valor residual).
 - Botón inteligente "Leasing" en la ficha del vehículo, chatter con historial de cambios, referencia
   automática `LEA/2026/0001`.
 
+**Recordatorios de pago automáticos**
+
+Una acción planificada (`ir.cron`) corre todos los días y:
+- avisa al cliente por correo **3 días antes** de que venza una cuota;
+- avisa cuando una cuota **vence**, y repite el aviso **cada 7 días** mientras siga sin pagarse;
+- crea una **tarea de llamada** para el responsable del contrato, sin duplicarla si ya hay una abierta;
+- deja cada correo en el historial del contrato; si el cliente no tiene correo, lo anota ahí.
+
+Los días se ajustan sin tocar código en *Ajustes → Técnico → Parámetros del sistema*
+(`fleet_leasing.reminder_days_before`, `fleet_leasing.overdue_reminder_interval`). Cobros también
+puede enviar el aviso a mano desde *Cuotas por cobrar → Enviar recordatorio*.
+
+| Correo recibido (Mailpit) | Historial del contrato |
+|---|---|
+| ![Correo de cuota vencida](docs/img/recordatorio_correo.jpg) | ![Tarea y correo en el contrato](docs/img/recordatorio_historial.jpg) |
+
 **Permisos por rol** (con los grupos que ya trae Odoo)
 
-| Grupo | Contratos | Cuotas |
-|---|---|---|
-| Flota: usuario | leer, crear, editar | leer, crear, editar |
-| Flota: administrador | todo | todo |
-| Facturación (cobros) | solo leer | leer y registrar pagos |
+| Grupo | Contratos | Cuotas | Vehículos |
+|---|---|---|---|
+| Flota: usuario | leer, crear, editar | leer, crear, editar | (lo da Flota) |
+| Flota: administrador | todo | todo | (lo da Flota) |
+| Facturación (cobros) | solo leer | leer, registrar pagos y enviar avisos | solo leer |
 
 Además, una regla por compañía para entornos multiempresa.
 
-**Pruebas**: 13 pruebas unitarias en [`tests/`](addons/fleet_leasing/tests/test_leasing_contract.py)
-cubren el cálculo de la cuota (contra un valor conocido y contra la fórmula de valor presente),
-el plan de cuotas, saldos, vencimientos, validaciones, permisos del rol de cobros y que las
-acciones se puedan llamar por XML-RPC.
+**Pruebas**: 23 pruebas unitarias en [`tests/`](addons/fleet_leasing/tests/) cubren el cálculo de
+la cuota (contra un valor conocido y contra la fórmula de valor presente), el plan de cuotas,
+saldos, vencimientos, validaciones, permisos del rol de cobros, que las acciones se puedan llamar
+por XML-RPC y los recordatorios: a quién se avisa, que no se repitan antes de tiempo, la tarea de
+seguimiento y el caso del cliente sin correo.
 
 ```bash
 docker compose run --rm odoo odoo -d demo -u fleet_leasing --test-tags /fleet_leasing --stop-after-init
@@ -75,7 +93,7 @@ fleet_leasing/
 ├── models/       contrato, cuota, y herencia de fleet.vehicle
 ├── views/        lista, formulario, búsqueda, menús, botón en el vehículo
 ├── security/     permisos por grupo (CSV) y regla multicompañía
-├── data/         secuencia LEA/año/número
+├── data/         secuencia, plantilla de correo y acción planificada
 ├── demo/         3 contratos de ejemplo (uno con una cuota vencida)
 └── tests/
 ```
@@ -104,7 +122,7 @@ user                      |     Leads | Sales orders | Invoices/journal entries 
 admin                     |        39 |           20 |                       56 |         5
 vendedor@demo.local       |        18 |            0 |                        4 | no access
 gerente.ventas@demo.local |        39 |           20 |                       13 | no access
-cobros@demo.local         | no access |           20 |                       28 | no access
+cobros@demo.local         | no access |           20 |                       28 |         5
 flota@demo.local          | no access |    no access |                no access |         5
 ```
 
@@ -112,6 +130,7 @@ Lo que muestra:
 - **Reglas de registro**: el vendedor ve 18 leads, los 5 asignados a él más los 13 sin asignar;
   no ve los de otros vendedores. El gerente ve todos.
 - **Permisos de acceso por modelo**: flota no puede abrir ventas ni facturas, y ventas no puede abrir flota.
+  Cobros ve los vehículos (solo lectura) porque lo necesita para gestionar las cuotas de leasing.
 - Cobros puede leer y modificar pedidos de venta (no crearlos): Odoo lo da al grupo
   *Invoicing* para poder facturarlos. Se comprobó en `ir_model_access`.
 

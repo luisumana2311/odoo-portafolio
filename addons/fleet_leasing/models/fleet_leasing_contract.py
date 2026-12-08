@@ -2,6 +2,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import format_amount
 
 
 class FleetLeasingContract(models.Model):
@@ -9,6 +10,8 @@ class FleetLeasingContract(models.Model):
     _description = "Contrato de leasing de vehículo"
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "start_date desc, id desc"
+    # Cobros solo lee contratos, pero debe poder dejar recordatorios en el historial.
+    _mail_post_access = "read"
 
     name = fields.Char(
         string="Referencia", required=True, copy=False, readonly=True, default=lambda self: _("Nuevo"),
@@ -23,6 +26,10 @@ class FleetLeasingContract(models.Model):
         string="Estado", default="draft", required=True, copy=False, tracking=True,
     )
     partner_id = fields.Many2one("res.partner", string="Cliente", required=True, tracking=True)
+    user_id = fields.Many2one(
+        "res.users", string="Responsable", default=lambda self: self.env.user, tracking=True,
+        help="Recibe las tareas de seguimiento cuando hay cuotas vencidas.",
+    )
     vehicle_id = fields.Many2one("fleet.vehicle", string="Vehículo", required=True, tracking=True)
     company_id = fields.Many2one(
         "res.company", string="Compañía", required=True, default=lambda self: self.env.company,
@@ -207,6 +214,31 @@ class FleetLeasingContract(models.Model):
     def action_cancel(self):
         self.filtered(lambda c: c.state in ("draft", "active")).state = "cancelled"
         return True
+
+    def _schedule_collection_activity(self):
+        """Crea una tarea de llamada al responsable si el contrato tiene cuotas vencidas.
+
+        No duplica: si ya hay una tarea de cobro abierta en el contrato, no crea otra.
+        """
+        call_type = self.env.ref("mail.mail_activity_data_call")
+        for contract in self:
+            overdue = contract.installment_ids.filtered("is_overdue")
+            if not overdue or not contract.user_id:
+                continue
+            if contract.activity_ids.filtered(lambda act: act.activity_type_id == call_type):
+                continue
+            contract.activity_schedule(
+                "mail.mail_activity_data_call",
+                date_deadline=fields.Date.context_today(self),
+                summary=_("Cobrar cuotas vencidas"),
+                note=_(
+                    "%(count)s cuota(s) vencida(s) por %(amount)s. La más antigua tiene %(days)s días de atraso.",
+                    count=len(overdue),
+                    amount=format_amount(self.env, sum(overdue.mapped("amount")), contract.currency_id),
+                    days=max(overdue.mapped("days_overdue")),
+                ),
+                user_id=contract.user_id.id,
+            )
 
     def action_reset_to_draft(self):
         for contract in self.filtered(lambda c: c.state == "cancelled"):

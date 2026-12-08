@@ -11,6 +11,7 @@
                 <field name="name"/>
                 <field name="partner_id"/>
                 <field name="vehicle_id"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="hide"/>
                 <field name="start_date"/>
                 <field name="end_date" optional="hide"/>
                 <field name="term_months" optional="show"/>
@@ -56,6 +57,7 @@
                         <group string="Cliente y vehículo">
                             <field name="partner_id" readonly="state != 'draft'"/>
                             <field name="vehicle_id" readonly="state != 'draft'"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
                             <field name="currency_id" invisible="True"/>
                         </group>
@@ -99,6 +101,7 @@
                                     <field name="amount" sum="Total"/>
                                     <field name="currency_id" column_invisible="True"/>
                                     <field name="payment_date"/>
+                                    <field name="last_reminder_date" optional="hide"/>
                                     <field name="is_overdue" column_invisible="True"/>
                                     <field name="state" widget="badge"
                                            decoration-success="state == 'paid'"
@@ -124,6 +127,9 @@
                 <field name="name"/>
                 <field name="partner_id"/>
                 <field name="vehicle_id"/>
+                <field name="user_id"/>
+                <filter name="filter_mine" string="Mis contratos" domain="[('user_id', '=', uid)]"/>
+                <separator/>
                 <filter name="filter_draft" string="Borrador" domain="[('state', '=', 'draft')]"/>
                 <filter name="filter_active" string="Vigentes" domain="[('state', '=', 'active')]"/>
                 <filter name="filter_closed" string="Finalizados" domain="[('state', '=', 'closed')]"/>

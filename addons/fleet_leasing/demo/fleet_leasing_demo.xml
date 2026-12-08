@@ -5,6 +5,7 @@
         <field name="partner_id" ref="base.res_partner_2"/>
         <field name="vehicle_id" ref="fleet.vehicle_5"/>
         <field name="start_date" eval="(DateTime.today() - relativedelta(months=4, days=5)).strftime('%Y-%m-%d')"/>
+        <field name="user_id" ref="base.user_admin"/>
         <field name="term_months">36</field>
         <field name="vehicle_price">32000</field>
         <field name="down_payment">6400</field>
@@ -17,6 +18,7 @@
         <field name="partner_id" ref="base.res_partner_12"/>
         <field name="vehicle_id" ref="fleet.vehicle_4"/>
         <field name="start_date" eval="(DateTime.today() - relativedelta(days=10)).strftime('%Y-%m-%d')"/>
+        <field name="user_id" ref="base.user_admin"/>
         <field name="term_months">48</field>
         <field name="vehicle_price">28500</field>
         <field name="down_payment">5000</field>
@@ -28,6 +30,7 @@
     <record id="demo_contract_focus" model="fleet.leasing.contract">
         <field name="partner_id" ref="base.res_partner_4"/>
         <field name="vehicle_id" ref="fleet.vehicle_2"/>
+        <field name="user_id" ref="base.user_admin"/>
         <field name="term_months">24</field>
         <field name="vehicle_price">21000</field>
         <field name="down_payment">4200</field>

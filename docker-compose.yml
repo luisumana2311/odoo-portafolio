@@ -36,6 +36,13 @@ services:
     # --dev=all recarga Python/XML al guardar (solo para desarrollo)
     command: ["--dev=all"]
 
+  # Atrapa todos los correos que envía Odoo (no salen a internet). Bandeja en http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
 volumes:
   db-data:
   odoo-data:

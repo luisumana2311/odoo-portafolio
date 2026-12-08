@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Parámetros ajustables en Ajustes > Técnico > Parámetros del sistema -->
+        <record id="param_reminder_days_before" model="ir.config_parameter">
+            <field name="key">fleet_leasing.reminder_days_before</field>
+            <field name="value">3</field>
+        </record>
+        <record id="param_overdue_reminder_interval" model="ir.config_parameter">
+            <field name="key">fleet_leasing.overdue_reminder_interval</field>
+            <field name="value">7</field>
+        </record>
+
+        <!-- Corre una vez al día; la primera, mañana a las 13:00 UTC (7:00 en Costa Rica). -->
+        <record id="ir_cron_payment_reminders" model="ir.cron" forcecreate="True">
+            <field name="name">Leasing: recordatorios de pago</field>
+            <field name="model_id" ref="model_fleet_leasing_installment"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_send_payment_reminders()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(DateTime.now() + relativedelta(days=1)).strftime('%Y-%m-%d 13:00:00')"/>
+        </record>
+    </data>
+</odoo>

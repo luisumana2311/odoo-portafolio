@@ -10,6 +10,7 @@
                 <header>
                     <button name="action_register_payment" type="object" string="Registrar pago"
                             class="btn-primary"/>
+                    <button name="action_send_reminder" type="object" string="Enviar recordatorio"/>
                     <button name="action_undo_payment" type="object" string="Anular pago"
                             confirm="¿Volver a dejar pendientes las cuotas seleccionadas?"/>
                 </header>
@@ -22,6 +23,9 @@
                 <field name="amount" sum="Total"/>
                 <field name="currency_id" column_invisible="True"/>
                 <field name="payment_date" optional="show"/>
+                <field name="days_overdue" optional="show" invisible="not is_overdue"/>
+                <field name="last_reminder_date" optional="show"/>
+                <field name="reminder_count" optional="hide"/>
                 <field name="is_overdue" column_invisible="True"/>
                 <field name="state" widget="badge"
                        decoration-success="state == 'paid'"
