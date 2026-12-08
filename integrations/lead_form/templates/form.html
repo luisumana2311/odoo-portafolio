@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% macro err(name) %}{% if errors.get(name) %}<div class="error" id="{{ name }}-error">{{ errors[name] }}</div>{% endif %}{% endmacro %}
+{% macro attrs(name) %}id="{{ name }}" name="{{ name }}"{% if errors.get(name) %} class="invalid" aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
+
+{% block content %}
+<h1>Cotiza el leasing de tu vehículo</h1>
+<p class="lead">Déjanos tus datos y un asesor te contacta en menos de un día hábil.</p>
+
+{% if general_error %}<div class="alert" role="alert">{{ general_error }}</div>{% endif %}
+{% if errors %}<div class="alert" role="alert">Revisa los campos marcados.</div>{% endif %}
+
+<form method="post" novalidate>
+    <div class="field">
+        <label for="nombre">Nombre completo</label>
+        <input {{ attrs("nombre") }} value="{{ values.get('nombre', '') }}" autocomplete="name" required>
+        {{ err("nombre") }}
+    </div>
+    <div class="row">
+        <div class="field">
+            <label for="email">Correo</label>
+            <input type="email" {{ attrs("email") }} value="{{ values.get('email', '') }}" autocomplete="email" required>
+            {{ err("email") }}
+        </div>
+        <div class="field">
+            <label for="telefono">Teléfono</label>
+            <input type="tel" {{ attrs("telefono") }} value="{{ values.get('telefono', '') }}" autocomplete="tel" required>
+            {{ err("telefono") }}
+        </div>
+    </div>
+    <div class="field">
+        <label for="empresa">Empresa <span class="optional">(opcional)</span></label>
+        <input {{ attrs("empresa") }} value="{{ values.get('empresa', '') }}" autocomplete="organization">
+    </div>
+    <div class="row">
+        <div class="field">
+            <label for="tipo_vehiculo">Tipo de vehículo</label>
+            <select {{ attrs("tipo_vehiculo") }} required>
+                <option value="">Elige…</option>
+                {% for key, label in vehicle_types.items() %}
+                <option value="{{ key }}" {% if values.get('tipo_vehiculo') == key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            {{ err("tipo_vehiculo") }}
+        </div>
+        <div class="field">
+            <label for="cantidad">Cantidad</label>
+            <input type="number" min="1" max="500" {{ attrs("cantidad") }} value="{{ values.get('cantidad', '1') }}">
+            {{ err("cantidad") }}
+        </div>
+    </div>
+    <div class="row">
+        <div class="field">
+            <label for="plazo">Plazo</label>
+            <select {{ attrs("plazo") }}>
+                {% for t in terms %}
+                <option value="{{ t }}" {% if values.get('plazo') == t|string %}selected{% endif %}>{{ t }} meses</option>
+                {% endfor %}
+            </select>
+            {{ err("plazo") }}
+        </div>
+        <div class="field">
+            <label for="monto">Precio por vehículo, US$ <span class="optional">(opcional)</span></label>
+            <input inputmode="decimal" {{ attrs("monto") }} value="{{ values.get('monto', '') }}" placeholder="30000">
+            {{ err("monto") }}
+        </div>
+    </div>
+    <div class="field">
+        <label for="mensaje">Comentarios <span class="optional">(opcional)</span></label>
+        <textarea {{ attrs("mensaje") }} rows="3">{{ values.get('mensaje', '') }}</textarea>
+    </div>
+
+    <!-- Honeypot anti-spam: hidden from people, bots fill it in -->
+    <div class="hp" aria-hidden="true">
+        <label for="sitio_web">No llenar</label>
+        <input id="sitio_web" name="sitio_web" tabindex="-1" autocomplete="off">
+    </div>
+
+    <div class="field">
+        <label class="check">
+            <input type="checkbox" {{ attrs("acepta") }} {% if values.get('acepta') == 'on' %}checked{% endif %}>
+            Autorizo que me contacten por correo, teléfono o WhatsApp sobre esta solicitud.
+        </label>
+        {{ err("acepta") }}
+    </div>
+    <button type="submit">Solicitar cotización</button>
+</form>
+{% endblock %}

@@ -15,6 +15,7 @@ docker compose up -d
 
 - Odoo: http://localhost:8069
 - PostgreSQL: `localhost:5432` (usuario/clave según `.env`)
+- Formulario web de leasing: http://localhost:5000 (necesita la API key, ver abajo)
 - Mailpit: http://localhost:8025, bandeja que atrapa todos los correos que envía Odoo (no salen a internet)
 
 La primera vez, Odoo muestra el gestor de bases de datos: crea una base (p. ej. `demo`)
@@ -23,9 +24,10 @@ con datos de ejemplo. La contraseña maestra está en `config/odoo.conf` (`admin
 ## Estructura
 
 ```
-docker-compose.yml   # servicios db + odoo + mailpit
+docker-compose.yml   # servicios db + odoo + lead-form + mailpit
 config/odoo.conf     # configuración del servidor Odoo
 addons/              # módulos propios (montados en /mnt/extra-addons)
+integrations/        # aplicaciones externas que hablan con Odoo por API
 ```
 
 ## Módulo `fleet_leasing`: contratos de leasing de vehículos
@@ -97,6 +99,47 @@ fleet_leasing/
 ├── demo/         3 contratos de ejemplo (uno con una cuota vencida)
 └── tests/
 ```
+
+## Integración: formulario web → lead en el CRM (XML-RPC)
+
+[`integrations/lead_form`](integrations/lead_form) es una aplicación Flask aparte (su propio
+contenedor) con un formulario público para cotizar un leasing. Cada envío crea un **lead** en el
+CRM de Odoo por XML-RPC.
+
+| Formulario | Lead creado en Odoo |
+|---|---|
+| ![Formulario](docs/img/formulario_web.jpg) | ![Lead en el CRM](docs/img/formulario_lead_en_crm.jpg) |
+
+**Cómo funciona**
+- Valida en el servidor (correo, teléfono, cantidad, plazo, monto, consentimiento) y, si algo falla,
+  muestra el error junto al campo sin perder lo escrito.
+- Crea el lead con equipo de ventas, etiqueta *Leasing*, fuente *Formulario web leasing*, ingreso
+  esperado (precio × cantidad) y sin vendedor asignado, para que lo reparta el equipo.
+- Si el correo ya es de un cliente, lo vincula. Si la misma persona ya tiene un lead abierto de los
+  últimos 7 días, no crea otro: agrega la nueva solicitud como nota en el existente.
+- Si Odoo no responde, el usuario ve un mensaje amable (HTTP 503) y el error queda en el log.
+- Antispam con *honeypot*; el texto del usuario se escapa antes de guardarlo como HTML.
+
+**Seguridad de la conexión**: usa un usuario técnico (`api.formulario@demo.local`) con solo el
+permiso de ventas que necesita, y se autentica con una **API key** con vencimiento, no con
+contraseña. La crea [`scripts/odoo_shell/create_api_user.py`](scripts/odoo_shell/create_api_user.py):
+
+```bash
+docker compose exec -T odoo sh -c 'odoo shell -d demo --no-http --db_host "$HOST" --db_user "$USER" --db_password "$PASSWORD"'   < scripts/odoo_shell/create_api_user.py     # imprime la key una vez: copiarla a .env como ODOO_API_KEY
+docker compose up -d lead-form
+```
+
+**Pruebas**: 26 con pytest. La lógica se prueba contra un Odoo simulado (validación, datos del lead,
+duplicados, escape de HTML, errores) y una prueba de punta a punta crea un lead en el Odoo real,
+comprueba que un segundo envío no lo duplica y lo archiva.
+
+```bash
+docker compose run --rm --user root -e ODOO_INTEGRATION=1 lead-form   sh -c "pip install -q -r requirements-dev.txt && pytest"
+```
+
+> **Nota:** Odoo 19 marca `/xmlrpc` como obsoleto y lo eliminará en Odoo 22; el reemplazo es la API
+> JSON-2. Toda la comunicación con Odoo está en [`odoo_client.py`](integrations/lead_form/odoo_client.py),
+> así que migrar implica cambiar solo esa clase.
 
 ## Usuarios, roles y permisos
 

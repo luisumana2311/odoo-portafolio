@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Cotiza tu leasing{% endblock %}</title>
+    <style>
+        :root { --brand: #714b67; --error: #c0392b; --text: #222; --muted: #666; --line: #ddd; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: #f6f5f8; }
+        main { max-width: 640px; margin: 2rem auto; padding: 2rem; background: #fff; border-radius: 12px;
+               box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        h1 { margin-top: 0; font-size: 1.6rem; }
+        p.lead { color: var(--muted); margin-top: -.5rem; }
+        .field { margin-bottom: 1rem; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        label { display: block; font-weight: 600; margin-bottom: .25rem; }
+        .optional { font-weight: 400; color: var(--muted); }
+        input, select, textarea { width: 100%; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+        input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+        .invalid { border-color: var(--error); }
+        .error { color: var(--error); font-size: .9rem; margin-top: .2rem; }
+        .alert { background: #fdecea; color: var(--error); padding: .8rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+        .check { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; }
+        .check input { width: auto; margin-top: .3rem; }
+        button { background: var(--brand); color: #fff; border: 0; padding: .8rem 1.4rem; border-radius: 8px; font: inherit;
+                 font-weight: 600; cursor: pointer; width: 100%; }
+        button:hover { filter: brightness(1.1); }
+        .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+        @media (max-width: 560px) { .row { grid-template-columns: 1fr; } main { margin: 0; border-radius: 0; } }
+    </style>
+</head>
+<body>
+<main>
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

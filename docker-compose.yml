@@ -36,6 +36,20 @@ services:
     # --dev=all recarga Python/XML al guardar (solo para desarrollo)
     command: ["--dev=all"]
 
+  # Formulario web que crea leads en el CRM por XML-RPC. http://localhost:5000
+  lead-form:
+    build: ./integrations/lead_form
+    restart: unless-stopped
+    depends_on:
+      - odoo
+    environment:
+      ODOO_URL: http://odoo:8069
+      ODOO_DB: ${ODOO_DB:-demo}
+      ODOO_API_LOGIN: ${ODOO_API_LOGIN}
+      ODOO_API_KEY: ${ODOO_API_KEY}
+    ports:
+      - "127.0.0.1:5000:5000"
+
   # Atrapa todos los correos que envía Odoo (no salen a internet). Bandeja en http://localhost:8025
   mailpit:
     image: axllent/mailpit:latest
