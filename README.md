@@ -27,6 +27,41 @@ config/odoo.conf     # configuración del servidor Odoo
 addons/              # módulos propios (montados en /mnt/extra-addons)
 ```
 
+## Usuarios, roles y permisos
+
+[`scripts/setup_users.py`](scripts/setup_users.py) crea por XML-RPC cuatro usuarios de prueba,
+uno por puesto típico de una empresa automotriz / de flotas, y verifica qué ve cada uno.
+Se puede volver a correr: si el usuario existe, solo actualiza sus grupos.
+
+```bash
+python scripts/setup_users.py   # lee la configuración de .env
+```
+
+| Usuario | Rol | Grupos |
+|---|---|---|
+| `vendedor@demo.local` | Vendedor | Ventas: *User: Own Documents Only* |
+| `gerente.ventas@demo.local` | Gerente de ventas | Ventas: *Administrator* |
+| `cobros@demo.local` | Facturación / cuentas por cobrar | Facturación: *Invoicing* |
+| `flota@demo.local` | Encargado de flota | Flota: *Administrator* |
+
+Resultado (registros visibles por modelo en la base `demo`):
+
+```
+user                      |     Leads | Sales orders | Invoices/journal entries |  Vehicles
+admin                     |        39 |           20 |                       56 |         5
+vendedor@demo.local       |        18 |            0 |                        4 | no access
+gerente.ventas@demo.local |        39 |           20 |                       13 | no access
+cobros@demo.local         | no access |           20 |                       28 | no access
+flota@demo.local          | no access |    no access |                no access |         5
+```
+
+Lo que muestra:
+- **Reglas de registro**: el vendedor ve 18 leads, los 5 asignados a él más los 13 sin asignar;
+  no ve los de otros vendedores. El gerente ve todos.
+- **Permisos de acceso por modelo**: flota no puede abrir ventas ni facturas, y ventas no puede abrir flota.
+- Cobros puede leer y modificar pedidos de venta (no crearlos): Odoo lo da al grupo
+  *Invoicing* para poder facturarlos. Se comprobó en `ir_model_access`.
+
 ## Comandos útiles
 
 ```bash
