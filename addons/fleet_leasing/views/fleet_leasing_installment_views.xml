@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vista de cobros: todas las cuotas, para que el área de cuentas por cobrar registre pagos. -->
+    <record id="view_fleet_leasing_installment_list" model="ir.ui.view">
+        <field name="name">fleet.leasing.installment.list</field>
+        <field name="model">fleet.leasing.installment</field>
+        <field name="arch" type="xml">
+            <list string="Cuotas" create="False" delete="False"
+                  decoration-danger="is_overdue" decoration-muted="state == 'paid'">
+                <header>
+                    <button name="action_register_payment" type="object" string="Registrar pago"
+                            class="btn-primary"/>
+                    <button name="action_undo_payment" type="object" string="Anular pago"
+                            confirm="¿Volver a dejar pendientes las cuotas seleccionadas?"/>
+                </header>
+                <field name="contract_id"/>
+                <field name="partner_id"/>
+                <field name="vehicle_id" optional="show"/>
+                <field name="sequence"/>
+                <field name="kind" optional="hide"/>
+                <field name="due_date"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="payment_date" optional="show"/>
+                <field name="is_overdue" column_invisible="True"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'paid'"
+                       decoration-warning="state == 'pending'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_fleet_leasing_installment_search" model="ir.ui.view">
+        <field name="name">fleet.leasing.installment.search</field>
+        <field name="model">fleet.leasing.installment</field>
+        <field name="arch" type="xml">
+            <search string="Cuotas">
+                <field name="contract_id"/>
+                <field name="partner_id"/>
+                <field name="vehicle_id"/>
+                <filter name="filter_pending" string="Pendientes" domain="[('state', '=', 'pending')]"/>
+                <filter name="filter_overdue" string="Vencidas" domain="[('is_overdue', '=', True)]"/>
+                <filter name="filter_paid" string="Pagadas" domain="[('state', '=', 'paid')]"/>
+                <separator/>
+                <filter name="filter_due_date" string="Vencimiento" date="due_date"/>
+                <group>
+                    <filter name="group_partner" string="Cliente" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_due_month" string="Mes de vencimiento" context="{'group_by': 'due_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_fleet_leasing_installment" model="ir.actions.act_window">
+        <field name="name">Cuotas por cobrar</field>
+        <field name="res_model">fleet.leasing.installment</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('contract_id.state', '=', 'active')]</field>
+        <field name="context">{'search_default_filter_pending': 1}</field>
+    </record>
+</odoo>

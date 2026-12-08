@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_fleet_leasing_root" name="Leasing"
+              web_icon="fleet,static/description/icon.png"
+              groups="fleet.fleet_group_user,account.group_account_invoice"
+              sequence="56"/>
+
+    <menuitem id="menu_fleet_leasing_contracts" name="Contratos"
+              parent="menu_fleet_leasing_root" action="action_fleet_leasing_contract" sequence="10"/>
+
+    <menuitem id="menu_fleet_leasing_installments" name="Cuotas por cobrar"
+              parent="menu_fleet_leasing_root" action="action_fleet_leasing_installment" sequence="20"/>
+</odoo>

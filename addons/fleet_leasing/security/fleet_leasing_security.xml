@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Multicompañía: cada usuario ve solo contratos y cuotas de sus compañías activas. -->
+    <record id="rule_leasing_contract_company" model="ir.rule">
+        <field name="name">Contratos de leasing: multicompañía</field>
+        <field name="model_id" ref="model_fleet_leasing_contract"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_leasing_installment_company" model="ir.rule">
+        <field name="name">Cuotas de leasing: multicompañía</field>
+        <field name="model_id" ref="model_fleet_leasing_installment"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

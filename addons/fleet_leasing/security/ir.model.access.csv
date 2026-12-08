@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_leasing_contract_fleet_user,leasing.contract fleet user,model_fleet_leasing_contract,fleet.fleet_group_user,1,1,1,0
+access_leasing_contract_fleet_manager,leasing.contract fleet manager,model_fleet_leasing_contract,fleet.fleet_group_manager,1,1,1,1
+access_leasing_contract_invoice,leasing.contract billing,model_fleet_leasing_contract,account.group_account_invoice,1,0,0,0
+access_leasing_installment_fleet_user,leasing.installment fleet user,model_fleet_leasing_installment,fleet.fleet_group_user,1,1,1,0
+access_leasing_installment_fleet_manager,leasing.installment fleet manager,model_fleet_leasing_installment,fleet.fleet_group_manager,1,1,1,1
+access_leasing_installment_invoice,leasing.installment billing,model_fleet_leasing_installment,account.group_account_invoice,1,1,0,0

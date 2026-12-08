@@ -27,6 +27,59 @@ config/odoo.conf     # configuración del servidor Odoo
 addons/              # módulos propios (montados en /mnt/extra-addons)
 ```
 
+## Módulo `fleet_leasing`: contratos de leasing de vehículos
+
+Módulo propio en [`addons/fleet_leasing`](addons/fleet_leasing) que agrega a Flota los contratos de
+arrendamiento financiero: el cliente da una prima, paga cuotas mensuales y al final puede ejercer
+la opción de compra (valor residual).
+
+![Contrato de leasing](docs/img/leasing_formulario.jpg)
+
+**Qué hace**
+- Calcula la cuota mensual con la fórmula de amortización (sistema francés) restando el valor
+  presente del residual: `C = (P − R/(1+i)^n) · i / (1 − (1+i)^−n)`.
+- Al activar el contrato genera el plan de cuotas, con el valor residual como última cuota.
+- Lleva pagado, saldo, próximo vencimiento y cuotas vencidas; la lista marca en rojo los contratos atrasados.
+- Validaciones: montos coherentes, un solo contrato vigente por vehículo, no se borra un contrato activo.
+- Botón inteligente "Leasing" en la ficha del vehículo, chatter con historial de cambios, referencia
+  automática `LEA/2026/0001`.
+
+**Permisos por rol** (con los grupos que ya trae Odoo)
+
+| Grupo | Contratos | Cuotas |
+|---|---|---|
+| Flota: usuario | leer, crear, editar | leer, crear, editar |
+| Flota: administrador | todo | todo |
+| Facturación (cobros) | solo leer | leer y registrar pagos |
+
+Además, una regla por compañía para entornos multiempresa.
+
+**Pruebas**: 13 pruebas unitarias en [`tests/`](addons/fleet_leasing/tests/test_leasing_contract.py)
+cubren el cálculo de la cuota (contra un valor conocido y contra la fórmula de valor presente),
+el plan de cuotas, saldos, vencimientos, validaciones, permisos del rol de cobros y que las
+acciones se puedan llamar por XML-RPC.
+
+```bash
+docker compose run --rm odoo odoo -d demo -u fleet_leasing --test-tags /fleet_leasing --stop-after-init
+```
+
+| Plan de cuotas | Cuotas por cobrar (vista de cobros) |
+|---|---|
+| ![Plan de cuotas](docs/img/leasing_plan_cuotas.jpg) | ![Cuotas por cobrar](docs/img/leasing_cuotas_por_cobrar.jpg) |
+
+**Estructura**
+
+```
+fleet_leasing/
+├── __manifest__.py
+├── models/       contrato, cuota, y herencia de fleet.vehicle
+├── views/        lista, formulario, búsqueda, menús, botón en el vehículo
+├── security/     permisos por grupo (CSV) y regla multicompañía
+├── data/         secuencia LEA/año/número
+├── demo/         3 contratos de ejemplo (uno con una cuota vencida)
+└── tests/
+```
+
 ## Usuarios, roles y permisos
 
 [`scripts/setup_users.py`](scripts/setup_users.py) crea por XML-RPC cuatro usuarios de prueba,

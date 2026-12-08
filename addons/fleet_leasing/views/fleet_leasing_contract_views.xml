@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fleet_leasing_contract_list" model="ir.ui.view">
+        <field name="name">fleet.leasing.contract.list</field>
+        <field name="model">fleet.leasing.contract</field>
+        <field name="arch" type="xml">
+            <list string="Contratos de leasing"
+                  decoration-muted="state in ('closed', 'cancelled')"
+                  decoration-danger="overdue_count &gt; 0"
+                  decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="vehicle_id"/>
+                <field name="start_date"/>
+                <field name="end_date" optional="hide"/>
+                <field name="term_months" optional="show"/>
+                <field name="monthly_payment" sum="Total cuotas"/>
+                <field name="balance" sum="Saldo total"/>
+                <field name="next_due_date"/>
+                <field name="overdue_count" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-success="state == 'active'"
+                       decoration-muted="state in ('closed', 'cancelled')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_fleet_leasing_contract_form" model="ir.ui.view">
+        <field name="name">fleet.leasing.contract.form</field>
+        <field name="model">fleet.leasing.contract</field>
+        <field name="arch" type="xml">
+            <form string="Contrato de leasing">
+                <header>
+                    <button name="action_activate" type="object" string="Activar y generar cuotas"
+                            class="btn-primary" invisible="state != 'draft'"
+                            groups="fleet.fleet_group_user"/>
+                    <button name="action_close" type="object" string="Finalizar"
+                            invisible="state != 'active'" groups="fleet.fleet_group_user"/>
+                    <button name="action_cancel" type="object" string="Cancelar"
+                            invisible="state not in ('draft', 'active')" groups="fleet.fleet_group_user"
+                            confirm="¿Cancelar este contrato?"/>
+                    <button name="action_reset_to_draft" type="object" string="Volver a borrador"
+                            invisible="state != 'cancelled'" groups="fleet.fleet_group_user"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,closed"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Con cuotas vencidas" bg_color="text-bg-danger"
+                            invisible="overdue_count == 0 or state != 'active'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="True"/></h1>
+                    </div>
+                    <group>
+                        <group string="Cliente y vehículo">
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="vehicle_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="True"/>
+                        </group>
+                        <group string="Plazo">
+                            <field name="start_date" readonly="state != 'draft'"/>
+                            <field name="term_months" readonly="state != 'draft'"/>
+                            <field name="end_date"/>
+                        </group>
+                        <group string="Condiciones financieras">
+                            <field name="vehicle_price" readonly="state != 'draft'"/>
+                            <field name="down_payment" readonly="state != 'draft'"/>
+                            <field name="residual_value" readonly="state != 'draft'"/>
+                            <field name="annual_rate" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Resultado">
+                            <field name="financed_amount"/>
+                            <field name="monthly_payment" class="fw-bold"/>
+                            <field name="total_payable"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Plan de cuotas" name="installments">
+                            <group invisible="state == 'draft'">
+                                <group>
+                                    <field name="paid_amount"/>
+                                    <field name="balance"/>
+                                </group>
+                                <group>
+                                    <field name="next_due_date"/>
+                                    <field name="overdue_count"/>
+                                </group>
+                            </group>
+                            <p class="text-muted" invisible="state != 'draft'">
+                                Las cuotas se generan al activar el contrato.
+                            </p>
+                            <field name="installment_ids" readonly="True" invisible="state == 'draft'">
+                                <list decoration-danger="is_overdue" decoration-muted="state == 'paid'">
+                                    <field name="sequence"/>
+                                    <field name="kind"/>
+                                    <field name="due_date"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="payment_date"/>
+                                    <field name="is_overdue" column_invisible="True"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'paid'"
+                                           decoration-warning="state == 'pending'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notas" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_fleet_leasing_contract_search" model="ir.ui.view">
+        <field name="name">fleet.leasing.contract.search</field>
+        <field name="model">fleet.leasing.contract</field>
+        <field name="arch" type="xml">
+            <search string="Contratos de leasing">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="vehicle_id"/>
+                <filter name="filter_draft" string="Borrador" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_active" string="Vigentes" domain="[('state', '=', 'active')]"/>
+                <filter name="filter_closed" string="Finalizados" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="filter_overdue" string="Con cuotas vencidas"
+                        domain="[('installment_ids.is_overdue', '=', True)]"/>
+                <filter name="filter_due_this_month" string="Vence una cuota este mes"
+                        domain="[('next_due_date', '&lt;=', (context_today() + relativedelta(day=31)).strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_partner" string="Cliente" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_start" string="Mes de inicio" context="{'group_by': 'start_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_fleet_leasing_contract" model="ir.actions.act_window">
+        <field name="name">Contratos de leasing</field>
+        <field name="res_model">fleet.leasing.contract</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Crea el primer contrato de leasing</p>
+            <p>Define precio, prima, valor residual, tasa y plazo: la cuota se calcula sola
+               y al activar el contrato se genera el plan de cuotas.</p>
+        </field>
+    </record>
+
+    <!-- Botón inteligente en la ficha del vehículo -->
+    <record id="fleet_vehicle_view_form_inherit_leasing" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.inherit.leasing</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_leasing_contracts" type="object"
+                        class="oe_stat_button" icon="fa-file-text-o">
+                    <field name="leasing_contract_count" widget="statinfo" string="Leasing"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

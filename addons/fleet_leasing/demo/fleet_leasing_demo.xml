@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Contrato vigente que empezó hace 4 meses y 5 días: 3 cuotas pagadas y 1 vencida. -->
+    <record id="demo_contract_corolla" model="fleet.leasing.contract">
+        <field name="partner_id" ref="base.res_partner_2"/>
+        <field name="vehicle_id" ref="fleet.vehicle_5"/>
+        <field name="start_date" eval="(DateTime.today() - relativedelta(months=4, days=5)).strftime('%Y-%m-%d')"/>
+        <field name="term_months">36</field>
+        <field name="vehicle_price">32000</field>
+        <field name="down_payment">6400</field>
+        <field name="residual_value">8000</field>
+        <field name="annual_rate">11.5</field>
+    </record>
+
+    <!-- Contrato vigente reciente, sin cuotas vencidas. -->
+    <record id="demo_contract_golf" model="fleet.leasing.contract">
+        <field name="partner_id" ref="base.res_partner_12"/>
+        <field name="vehicle_id" ref="fleet.vehicle_4"/>
+        <field name="start_date" eval="(DateTime.today() - relativedelta(days=10)).strftime('%Y-%m-%d')"/>
+        <field name="term_months">48</field>
+        <field name="vehicle_price">28500</field>
+        <field name="down_payment">5000</field>
+        <field name="residual_value">6000</field>
+        <field name="annual_rate">10.0</field>
+    </record>
+
+    <!-- Contrato en borrador (cotización). -->
+    <record id="demo_contract_focus" model="fleet.leasing.contract">
+        <field name="partner_id" ref="base.res_partner_4"/>
+        <field name="vehicle_id" ref="fleet.vehicle_2"/>
+        <field name="term_months">24</field>
+        <field name="vehicle_price">21000</field>
+        <field name="down_payment">4200</field>
+        <field name="residual_value">0</field>
+        <field name="annual_rate">12.5</field>
+    </record>
+
+    <function model="fleet.leasing.contract" name="action_activate"
+              eval="[[ref('demo_contract_corolla'), ref('demo_contract_golf')]]"/>
+
+    <!-- Registra el pago de las 3 primeras cuotas del Corolla. -->
+    <function model="fleet.leasing.installment" name="action_register_payment">
+        <function model="fleet.leasing.installment" name="search"
+                  eval="[[('contract_id', '=', ref('demo_contract_corolla')), ('sequence', '&lt;=', 3)]]"/>
+    </function>
+</odoo>
