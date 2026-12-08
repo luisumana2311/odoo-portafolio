@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Default values: they point to the local simulator (integrations/whatsapp_mock).
+         In production change api_url to https://graph.facebook.com/v23.0 and use Meta's
+         phone_number_id and token. noupdate so updating the module doesn't overwrite them. -->
+    <data noupdate="1">
+        <record id="param_api_url" model="ir.config_parameter">
+            <field name="key">fleet_leasing_whatsapp.api_url</field>
+            <field name="value">http://whatsapp-mock:8000/v23.0</field>
+        </record>
+        <record id="param_phone_number_id" model="ir.config_parameter">
+            <field name="key">fleet_leasing_whatsapp.phone_number_id</field>
+            <field name="value">100000000000001</field>
+        </record>
+        <record id="param_access_token" model="ir.config_parameter">
+            <field name="key">fleet_leasing_whatsapp.access_token</field>
+            <field name="value">mock-token</field>
+        </record>
+        <record id="param_default_country" model="ir.config_parameter">
+            <field name="key">fleet_leasing_whatsapp.default_country</field>
+            <field name="value">506</field>
+        </record>
+    </data>
+</odoo>

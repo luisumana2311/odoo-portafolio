@@ -50,6 +50,13 @@ services:
     ports:
       - "127.0.0.1:5000:5000"
 
+  # Simulador de WhatsApp Business Cloud API (no envía mensajes reales). Bandeja en http://localhost:8001
+  whatsapp-mock:
+    build: ./integrations/whatsapp_mock
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8001:8000"
+
   # Atrapa todos los correos que envía Odoo (no salen a internet). Bandeja en http://localhost:8025
   mailpit:
     image: axllent/mailpit:latest

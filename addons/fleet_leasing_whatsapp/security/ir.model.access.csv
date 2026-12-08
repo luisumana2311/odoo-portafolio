@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_whatsapp_message_fleet_user,whatsapp.message fleet user,model_fleet_leasing_whatsapp_message,fleet.fleet_group_user,1,0,0,0
+access_whatsapp_message_fleet_manager,whatsapp.message fleet manager,model_fleet_leasing_whatsapp_message,fleet.fleet_group_manager,1,0,0,1
+access_whatsapp_message_invoice,whatsapp.message billing,model_fleet_leasing_whatsapp_message,account.group_account_invoice,1,0,0,0

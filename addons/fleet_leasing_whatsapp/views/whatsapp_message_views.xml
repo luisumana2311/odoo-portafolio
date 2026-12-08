@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_whatsapp_message_list" model="ir.ui.view">
+        <field name="name">fleet.leasing.whatsapp.message.list</field>
+        <field name="model">fleet.leasing.whatsapp.message</field>
+        <field name="arch" type="xml">
+            <list string="Avisos por WhatsApp" create="False" edit="False"
+                  decoration-danger="state == 'failed'" decoration-muted="state == 'skipped'">
+                <field name="create_date" string="Fecha"/>
+                <field name="contract_id"/>
+                <field name="installment_id"/>
+                <field name="partner_id"/>
+                <field name="phone"/>
+                <field name="template_name" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'sent'"
+                       decoration-danger="state == 'failed'"
+                       decoration-muted="state == 'skipped'"/>
+                <field name="note"/>
+                <field name="error_code" optional="hide"/>
+                <field name="wamid" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_whatsapp_message_search" model="ir.ui.view">
+        <field name="name">fleet.leasing.whatsapp.message.search</field>
+        <field name="model">fleet.leasing.whatsapp.message</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="contract_id"/>
+                <field name="phone"/>
+                <filter name="filter_sent" string="Enviados" domain="[('state', '=', 'sent')]"/>
+                <filter name="filter_failed" string="Fallidos" domain="[('state', '=', 'failed')]"/>
+                <filter name="filter_skipped" string="Omitidos" domain="[('state', '=', 'skipped')]"/>
+                <group>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'create_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_whatsapp_message" model="ir.actions.act_window">
+        <field name="name">Avisos por WhatsApp</field>
+        <field name="res_model">fleet.leasing.whatsapp.message</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">Aún no se han enviado avisos por WhatsApp</p>
+            <p>Salen junto con los recordatorios de pago, a los clientes que aceptaron recibirlos.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_whatsapp_messages" name="Avisos por WhatsApp"
+              parent="fleet_leasing.menu_fleet_leasing_root" action="action_whatsapp_message" sequence="30"/>
+</odoo>

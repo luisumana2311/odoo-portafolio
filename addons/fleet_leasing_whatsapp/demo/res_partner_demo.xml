@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The customer of the demo contract with an overdue installment accepts WhatsApp. -->
+    <record id="base.res_partner_2" model="res.partner">
+        <field name="whatsapp_opt_in" eval="True"/>
+        <field name="phone">+506 8888 1234</field>
+    </record>
+</odoo>

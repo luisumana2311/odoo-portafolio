@@ -16,6 +16,7 @@ docker compose up -d
 - Odoo: http://localhost:8069
 - PostgreSQL: `localhost:5432` (usuario/clave según `.env`)
 - Formulario web de leasing: http://localhost:5000 (necesita la API key, ver abajo)
+- Simulador de WhatsApp Cloud API: http://localhost:8001
 - Mailpit: http://localhost:8025, bandeja que atrapa todos los correos que envía Odoo (no salen a internet)
 
 La primera vez, Odoo muestra el gestor de bases de datos: crea una base (p. ej. `demo`)
@@ -24,7 +25,7 @@ con datos de ejemplo. La contraseña maestra está en `config/odoo.conf` (`admin
 ## Estructura
 
 ```
-docker-compose.yml   # servicios db + odoo + lead-form + mailpit
+docker-compose.yml   # servicios db + odoo + lead-form + whatsapp-mock + mailpit
 config/odoo.conf     # configuración del servidor Odoo
 addons/              # módulos propios (montados en /mnt/extra-addons)
 integrations/        # aplicaciones externas que hablan con Odoo por API
@@ -140,6 +141,54 @@ docker compose run --rm --user root -e ODOO_INTEGRATION=1 lead-form   sh -c "pip
 > **Nota:** Odoo 19 marca `/xmlrpc` como obsoleto y lo eliminará en Odoo 22; el reemplazo es la API
 > JSON-2. Toda la comunicación con Odoo está en [`odoo_client.py`](integrations/lead_form/odoo_client.py),
 > así que migrar implica cambiar solo esa clase.
+
+## Integración: avisos de pago por WhatsApp (Business Cloud API)
+
+El módulo [`addons/fleet_leasing_whatsapp`](addons/fleet_leasing_whatsapp) extiende los recordatorios
+de pago: cada vez que sale el correo, sale también un WhatsApp con una **plantilla aprobada** de la
+WhatsApp Business Cloud API de Meta. Es un módulo aparte que depende de `fleet_leasing`, así que se
+puede instalar o no sin tocar el de leasing.
+
+| Mensaje recibido (simulador) | Registro de avisos en Odoo |
+|---|---|
+| ![WhatsApp recibido](docs/img/whatsapp_simulador.jpg) | ![Registro de envíos](docs/img/whatsapp_registro.jpg) |
+
+**Cómo funciona**
+- Solo escribe a clientes con **"Acepta WhatsApp"** marcado en su ficha: Meta exige consentimiento
+  para mensajes iniciados por la empresa.
+- Normaliza el teléfono al formato de Meta: `8888-1234` → `50688881234` (Costa Rica por defecto).
+- Usa una plantilla para cuotas por vencer y otra para vencidas, con 5 parámetros (cliente, cuota,
+  contrato, monto, fecha). Fuera de la ventana de 24 horas Meta solo permite plantillas.
+- Registra cada intento en *Leasing → Avisos por WhatsApp*: enviado (con el `wamid` de Meta),
+  fallido (con el código de error) u omitido (sin permiso o sin número válido), y lo anota en el
+  historial del contrato.
+- Si WhatsApp falla o no responde (timeout de 10 s), el correo sale igual y la acción diaria sigue
+  con las demás cuotas.
+
+**Simulador local** ([`integrations/whatsapp_mock`](integrations/whatsapp_mock)): no hay cuenta de
+Meta, así que un servicio Flask imita el endpoint `POST /{version}/{phone_number_id}/messages`:
+valida el token, el número, que la plantilla exista y el número de parámetros, y responde con el
+mismo formato de éxito y de error que Meta (por ejemplo, código 131026 para un número sin WhatsApp,
+que simula con los terminados en `0000`).
+
+**Pasar a producción** (en *Ajustes → Técnico → Parámetros del sistema*):
+
+| Parámetro | Valor |
+|---|---|
+| `fleet_leasing_whatsapp.api_url` | `https://graph.facebook.com/v23.0` |
+| `fleet_leasing_whatsapp.phone_number_id` | ID del número de la empresa en Meta |
+| `fleet_leasing_whatsapp.access_token` | token de un usuario del sistema de Meta |
+
+Y registrar en Meta las dos plantillas, en español (`es`), categoría *Utility*:
+
+- `recordatorio_pago_leasing`: *Hola {{1}}, le recordamos que la cuota {{2}} de su contrato de
+  leasing {{3}} por {{4}} vence el {{5}}. Si ya pagó, ignore este mensaje.*
+- `cuota_vencida_leasing`: *Hola {{1}}, la cuota {{2}} de su contrato de leasing {{3}} por {{4}}
+  venció el {{5}} y está pendiente de pago. Si ya pagó, por favor envíenos el comprobante.*
+
+**Pruebas**: 10 en Odoo (con la llamada HTTP simulada): formato del número, contenido exacto de la
+petición, plantilla según el caso, que el correo siga saliendo, omisiones, errores de Meta y de red,
+configuración incompleta y permisos de cobros. Y 7 del simulador.
 
 ## Usuarios, roles y permisos
 

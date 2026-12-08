@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="refresh" content="10">
+    <title>Simulador WhatsApp Cloud API</title>
+    <style>
+        body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #efeae2; color: #111b21; }
+        header { background: #008069; color: #fff; padding: 1rem 1.5rem; }
+        header h1 { margin: 0; font-size: 1.15rem; }
+        header p { margin: .2rem 0 0; opacity: .85; font-size: .85rem; }
+        main { max-width: 720px; margin: 1.5rem auto; padding: 0 1rem; }
+        .msg { background: #d9fdd3; border-radius: 8px; padding: .6rem .8rem; margin: 0 0 1rem auto; max-width: 85%;
+               box-shadow: 0 1px .5px rgba(11,20,26,.13); }
+        .meta { font-size: .78rem; color: #667781; margin-bottom: .3rem; }
+        .meta b { color: #111b21; }
+        .foot { font-size: .72rem; color: #667781; text-align: right; margin-top: .3rem; word-break: break-all; }
+        .empty { text-align: center; color: #667781; margin-top: 3rem; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Simulador de WhatsApp Business Cloud API</h1>
+    <p>{{ messages|length }} mensaje(s) recibido(s). Se actualiza cada 10 segundos.</p>
+</header>
+<main>
+    {% for m in messages %}
+    <div class="msg">
+        <div class="meta">Para <b>+{{ m.to }}</b> · plantilla <b>{{ m.template }}</b></div>
+        <div>{{ m.text }}</div>
+        <div class="foot">{{ m.received }} · {{ m.id }}</div>
+    </div>
+    {% else %}
+    <p class="empty">Aún no llegan mensajes.</p>
+    {% endfor %}
+</main>
+</body>
+</html>
