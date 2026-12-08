@@ -62,6 +62,34 @@ Lo que muestra:
 - Cobros puede leer y modificar pedidos de venta (no crearlos): Odoo lo da al grupo
   *Invoicing* para poder facturarlos. Se comprobó en `ir_model_access`.
 
+## Consultas SQL sobre la base de Odoo
+
+En [`sql/`](sql/) hay consultas que responden preguntas de negocio directamente sobre PostgreSQL.
+Cada archivo explica al inicio la pregunta y los conceptos SQL que usa.
+
+```bash
+docker compose exec -T db psql -U odoo -d demo < sql/04_cuentas_por_cobrar_antiguedad.sql
+```
+
+| Archivo | Pregunta | SQL que practica |
+|---|---|---|
+| `01_ventas_por_vendedor` | ¿Cuánto vendió cada vendedor y qué % del total? | JOIN de 3 tablas, GROUP BY, ventana sobre un agregado |
+| `02_ventas_por_equipo_y_mes` | Ventas confirmadas vs. cotizaciones por equipo y mes | `date_trunc`, `FILTER`, campos JSONB traducibles |
+| `03_pipeline_por_etapa` | Embudo de CRM: monto esperado y ponderado | LEFT JOIN con condiciones en el `ON` |
+| `04_cuentas_por_cobrar_antiguedad` | ¿Cuánto debe cada cliente y qué tan vencido? | CTE, rangos con `FILTER`, `GROUPING SETS` para el total |
+| `05_top_productos` | Top 10 productos y % acumulado | `RANK()`, `SUM() OVER (ORDER BY …)` |
+| `06_costo_de_flota` | Costo por vehículo (servicios + contratos) | Agregar antes de unir para evitar el *fan-out* |
+| `07_clientes_pareto` | ¿Qué clientes concentran el 80 % de la facturación? | Total acumulado, `NTILE`, CASE sobre ventanas |
+
+Cosas del modelo de datos de Odoo que salieron al escribirlas:
+- El nombre de un usuario está en `res_partner` (`res_users.partner_id`), no en `res_users`.
+- Los campos traducibles (`crm_stage.name`, `product_template.name`, …) son JSONB: `name->>'en_US'`.
+- Las oportunidades perdidas no se borran: quedan con `active = false`.
+- La primera versión de la consulta de antigüedad daba US$268 429 por cobrar; la correcta es
+  US$101 373. Había notas de crédito publicadas pero sin conciliar con su factura, y
+  `amount_residual` (siempre positivo) las sumaba como deuda. Con `amount_residual_signed`
+  se restan, igual que en el reporte de Odoo.
+
 ## Comandos útiles
 
 ```bash
