@@ -1,7 +1,41 @@
-# Odoo 19 – Portafolio
+# Odoo 19 para una empresa de leasing de vehículos
 
-Entorno local de Odoo 19 Community + PostgreSQL 16 con Docker, usado para practicar
-desarrollo de módulos, consultas SQL e integraciones por API (XML-RPC / JSON-RPC).
+Implementación de Odoo 19 Community para una empresa ficticia del sector automotriz que vende,
+arrienda y da financiamiento de vehículos. Incluye módulos propios en Python, integraciones por API,
+consultas SQL sobre PostgreSQL y un tablero para gerencia. Todo corre en local con un solo
+`docker compose up`.
+
+![Tablero de ventas por sucursal y cuentas por cobrar](docs/img/dashboard_ventas_cobros.jpg)
+
+## Qué hay aquí
+
+| Pieza | Qué resuelve | Cómo |
+|---|---|---|
+| [Contratos de leasing](#módulo-fleet_leasing-contratos-de-leasing-de-vehículos) | Prima, cuotas mensuales y opción de compra sobre los vehículos de Flota | Módulo propio: modelos, vistas, seguridad, secuencias |
+| [Recordatorios de pago](#módulo-fleet_leasing-contratos-de-leasing-de-vehículos) | Avisar antes y después del vencimiento, y asignar la llamada de cobro | Acción planificada diaria, plantilla de correo, actividades |
+| [Avisos por WhatsApp](#integración-avisos-de-pago-por-whatsapp-business-cloud-api) | El mismo aviso por WhatsApp, solo a quien lo aceptó | API REST de WhatsApp Business Cloud, en un módulo aparte |
+| [Formulario web → CRM](#integración-formulario-web--lead-en-el-crm-xml-rpc) | Las solicitudes de cotización llegan al CRM sin digitarlas | App Flask que crea leads por XML-RPC con una API key |
+| [Tablero](#tablero-de-ventas-y-cuentas-por-cobrar) | Ventas por sucursal y antigüedad de lo que se debe, en una pantalla | Reportes SQL + componente OWL con Chart.js |
+| [Usuarios y permisos](#usuarios-roles-y-permisos) | Cada puesto ve solo lo que necesita | Grupos, permisos por modelo y reglas de registro |
+| [Consultas SQL](#consultas-sql-sobre-la-base-de-odoo) | Preguntas de negocio respondidas directo en la base | CTE, funciones de ventana, `GROUPING SETS` |
+
+**Tecnologías**: Odoo 19 (ORM, vistas XML, OWL, seguridad), Python, PostgreSQL 16, SQL,
+XML-RPC, API REST, Flask, Docker Compose, pytest, Git.
+
+**Pruebas**: 74 automatizadas. 41 en Odoo (23 de leasing, 10 de WhatsApp y 8 del tablero),
+26 del formulario web (una de punta a punta contra el Odoo real) y 7 del simulador de WhatsApp.
+
+**Decisiones que vale la pena mirar**
+- La integración usa un usuario técnico con permisos mínimos y una API key con vencimiento, nunca
+  una contraseña. Toda la comunicación con Odoo está en una sola clase, así que migrar del XML-RPC
+  obsoleto a la API JSON-2 toca un solo archivo.
+- WhatsApp es un módulo aparte que extiende los recordatorios sin modificarlos. Si Meta falla, el
+  correo sale igual.
+- Una consulta de cuentas por cobrar daba US$268 429 en vez de US$101 373, porque sumaba notas de
+  crédito como deuda. Se corrigió usando el saldo con signo, como el reporte de Odoo
+  ([detalle](#consultas-sql-sobre-la-base-de-odoo)).
+- Los reportes SQL del tablero declaran sus dependencias, para que no muestren datos viejos dentro
+  de la misma operación.
 
 ## Requisitos
 - Docker Desktop
@@ -299,5 +333,6 @@ docker compose run --rm odoo odoo -d demo -u mi_modulo --stop-after-init   # act
 docker compose down                               # detener (los datos quedan en volúmenes)
 ```
 
-## Hoja de ruta
-Ver [PLAN_ODOO.md](PLAN_ODOO.md).
+## Siguientes pasos
+- Migrar el formulario web de XML-RPC a la API JSON-2 (XML-RPC se elimina en Odoo 22).
+- Conectar una cuenta real de WhatsApp Business: solo cambian los parámetros del sistema.
