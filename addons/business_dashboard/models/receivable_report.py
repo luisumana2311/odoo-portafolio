@@ -30,7 +30,7 @@ class BusinessReceivableReport(models.Model):
     _depends = {
         "account.move": ["name", "move_type", "state", "payment_state", "commercial_partner_id",
                          "company_id", "invoice_date_due", "date", "amount_residual_signed"],
-        "fleet.leasing.installment": ["state", "due_date", "amount", "sequence", "contract_id"],
+        "fleet.leasing.installment": ["state", "due_date", "amount", "sequence", "contract_id", "invoice_id"],
         "fleet.leasing.contract": ["name", "state", "partner_id", "company_id"],
     }
 
@@ -61,10 +61,11 @@ class BusinessReceivableReport(models.Model):
         return f"""
             SELECT
                 am.id * 2                                         AS id,
-                'invoice'                                         AS source,
+                -- An invoiced leasing installment is still leasing debt, counted once, as its invoice.
+                CASE WHEN li.id IS NULL THEN 'invoice' ELSE 'leasing' END AS source,
                 am.name                                           AS document,
                 am.id                                             AS move_id,
-                NULL::integer                                     AS installment_id,
+                li.id                                             AS installment_id,
                 am.commercial_partner_id                          AS partner_id,
                 am.company_id                                     AS company_id,
                 COALESCE(am.invoice_date_due, am.date)            AS due_date,
@@ -72,6 +73,9 @@ class BusinessReceivableReport(models.Model):
                 {bucket_case.format(due="COALESCE(am.invoice_date_due, am.date)")} AS bucket,
                 am.amount_residual_signed                         AS amount
             FROM account_move am
+            LEFT JOIN LATERAL (
+                SELECT i.id FROM fleet_leasing_installment i WHERE i.invoice_id = am.id LIMIT 1
+            ) li ON TRUE
             WHERE am.move_type IN ('out_invoice', 'out_refund')
               AND am.state = 'posted'
               AND am.payment_state IN ('not_paid', 'partial')
@@ -93,6 +97,7 @@ class BusinessReceivableReport(models.Model):
             FROM fleet_leasing_installment inst
             JOIN fleet_leasing_contract c ON c.id = inst.contract_id
             WHERE inst.state = 'pending'
+              AND inst.invoice_id IS NULL        -- invoiced ones are counted through their invoice
               AND c.state = 'active'
               -- Upcoming installments aren't receivables yet: only those already due
               -- or due in the next 30 days.

@@ -62,6 +62,8 @@ class FleetLeasingContract(models.Model):
     overdue_count = fields.Integer(string="Cuotas vencidas", compute="_compute_overdue_count")
     installment_count = fields.Integer(compute="_compute_balances", store=True)
 
+    invoice_count = fields.Integer(string="Facturas", compute="_compute_invoice_count")
+
     notes = fields.Html(string="Notas")
 
     _name_uniq = models.Constraint(
@@ -119,6 +121,21 @@ class FleetLeasingContract(models.Model):
             contract.paid_amount = sum(paid.mapped("amount"))
             contract.balance = sum(pending.mapped("amount"))
             contract.next_due_date = min(pending.mapped("due_date"), default=False)
+
+    def _compute_invoice_count(self):
+        for contract in self:
+            contract.invoice_count = len(contract.installment_ids.invoice_id)
+
+    def action_view_invoices(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Facturas de %s", self.name),
+            "res_model": "account.move",
+            "view_mode": "list,form",
+            "domain": [("id", "in", self.installment_ids.invoice_id.ids)],
+            "context": {"create": False},
+        }
 
     def _compute_overdue_count(self):
         # Depende de la fecha de hoy: no se almacena.

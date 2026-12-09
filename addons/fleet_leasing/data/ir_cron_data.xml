@@ -11,6 +11,23 @@
             <field name="value">7</field>
         </record>
 
+        <record id="param_invoice_days_before" model="ir.config_parameter">
+            <field name="key">fleet_leasing.invoice_days_before</field>
+            <field name="value">10</field>
+        </record>
+
+        <!-- Factura las cuotas antes de los recordatorios, para que el aviso ya tenga factura. -->
+        <record id="ir_cron_create_invoices" model="ir.cron" forcecreate="True">
+            <field name="name">Leasing: facturar cuotas</field>
+            <field name="model_id" ref="model_fleet_leasing_installment"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_create_invoices()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(DateTime.now() + relativedelta(days=1)).strftime('%Y-%m-%d 12:00:00')"/>
+        </record>
+
         <!-- Corre una vez al día; la primera, mañana a las 13:00 UTC (7:00 en Costa Rica). -->
         <record id="ir_cron_payment_reminders" model="ir.cron" forcecreate="True">
             <field name="name">Leasing: recordatorios de pago</field>

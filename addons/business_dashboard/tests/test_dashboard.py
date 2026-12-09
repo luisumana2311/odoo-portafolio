@@ -103,6 +103,26 @@ class TestBusinessDashboard(TransactionCase):
         contract.installment_ids.sorted("sequence")[0].action_register_payment()
         self.assertEqual(len(self._receivables().filtered(lambda r: r.source == "leasing")), 2)
 
+    def test_invoiced_installment_counted_once(self):
+        brand = self.env["fleet.vehicle.model.brand"].create({"name": "Marca DB2"})
+        model = self.env["fleet.vehicle.model"].create({"name": "Modelo DB2", "brand_id": brand.id})
+        vehicle = self.env["fleet.vehicle"].create({"model_id": model.id, "license_plate": "DB-002"})
+        contract = self.env["fleet.leasing.contract"].create({
+            "partner_id": self.partner.id, "vehicle_id": vehicle.id,
+            "start_date": self.today - relativedelta(months=1, days=5),
+            "term_months": 12, "vehicle_price": 12000, "annual_rate": 0,
+        })
+        contract.action_activate()
+        first = contract.installment_ids.sorted("sequence")[0]
+        before = sum(self._receivables().mapped("amount"))
+        first._create_invoices()
+        rows = self._receivables()
+        self.assertEqual(sum(rows.mapped("amount")), before)
+        invoice_row = rows.filtered(lambda r: r.move_id == first.invoice_id)
+        self.assertEqual(invoice_row.source, "leasing")
+        self.assertEqual(invoice_row.installment_id, first)
+        self.assertFalse(rows.filtered(lambda r: r.installment_id == first and not r.move_id))
+
     def test_dashboard_receivable_kpis(self):
         self._invoice(100, days_overdue=-5)
         self._invoice(300, days_overdue=45)

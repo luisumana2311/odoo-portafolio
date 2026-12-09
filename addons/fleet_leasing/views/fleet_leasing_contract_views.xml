@@ -48,6 +48,13 @@
                     <field name="state" widget="statusbar" statusbar_visible="draft,active,closed"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoices" type="object" class="oe_stat_button"
+                                icon="fa-pencil-square-o" invisible="invoice_count == 0"
+                                groups="account.group_account_invoice">
+                            <field name="invoice_count" widget="statinfo" string="Facturas"/>
+                        </button>
+                    </div>
                     <widget name="web_ribbon" title="Con cuotas vencidas" bg_color="text-bg-danger"
                             invisible="overdue_count == 0 or state != 'active'"/>
                     <div class="oe_title">
@@ -101,6 +108,7 @@
                                     <field name="amount" sum="Total"/>
                                     <field name="currency_id" column_invisible="True"/>
                                     <field name="payment_date"/>
+                                    <field name="invoice_id" optional="show"/>
                                     <field name="last_reminder_date" optional="hide"/>
                                     <field name="is_overdue" column_invisible="True"/>
                                     <field name="state" widget="badge"

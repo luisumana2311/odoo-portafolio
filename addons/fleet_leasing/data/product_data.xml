@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Productos de servicio con los que se facturan las cuotas. La cuenta de ingreso
+             sale de su categoría; contabilidad la puede cambiar sin tocar código. -->
+        <record id="product_leasing_installment" model="product.product">
+            <field name="name">Cuota de leasing</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="list_price">0</field>
+            <field name="taxes_id" eval="[(5, 0, 0)]"/>
+        </record>
+        <record id="product_leasing_residual" model="product.product">
+            <field name="name">Opción de compra (valor residual)</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="list_price">0</field>
+            <field name="taxes_id" eval="[(5, 0, 0)]"/>
+        </record>
+    </data>
+</odoo>
