@@ -1,8 +1,10 @@
 # Odoo 19 para una empresa de leasing de vehículos
 
 Implementación de Odoo 19 Community para una empresa ficticia del sector automotriz que vende,
-arrienda y da financiamiento de vehículos. Incluye módulos propios en Python, integraciones por API,
-consultas SQL sobre PostgreSQL y un tablero para gerencia. Todo corre en local con un solo
+arrienda, financia y da mantenimiento a vehículos. Incluye módulos propios en Python, integraciones
+por API, contabilidad de las cuotas, taller con repuestos, consultas SQL sobre PostgreSQL, un tablero
+para gerencia, seguridad (doble factor, altas y bajas, respaldos probados) y un
+[manual de usuario](docs/manual_usuario.md). Todo corre en local con un solo
 `docker compose up`.
 
 ![Tablero de ventas por sucursal y cuentas por cobrar](docs/img/dashboard_ventas_cobros.jpg)
@@ -12,18 +14,25 @@ consultas SQL sobre PostgreSQL y un tablero para gerencia. Todo corre en local c
 | Pieza | Qué resuelve | Cómo |
 |---|---|---|
 | [Contratos de leasing](#módulo-fleet_leasing-contratos-de-leasing-de-vehículos) | Prima, cuotas mensuales y opción de compra sobre los vehículos de Flota | Módulo propio: modelos, vistas, seguridad, secuencias |
+| [Facturación de cuotas](#facturación-de-cuotas-conciliada-con-contabilidad) | Cada cuota es una factura real y el pago en contabilidad la marca pagada | Facturación automática diaria, estado de la cuota calculado desde la factura |
 | [Recordatorios de pago](#módulo-fleet_leasing-contratos-de-leasing-de-vehículos) | Avisar antes y después del vencimiento, y asignar la llamada de cobro | Acción planificada diaria, plantilla de correo, actividades |
 | [Avisos por WhatsApp](#integración-avisos-de-pago-por-whatsapp-business-cloud-api) | El mismo aviso por WhatsApp, solo a quien lo aceptó | API REST de WhatsApp Business Cloud, en un módulo aparte |
 | [Formulario web → CRM](#integración-formulario-web--lead-en-el-crm-xml-rpc) | Las solicitudes de cotización llegan al CRM sin digitarlas | App Flask que crea leads por XML-RPC con una API key |
+| [Asignación de leads](#asignación-de-leads-por-marca-y-sucursal) | Cada lead llega al vendedor correcto según marca y sucursal, repartiendo la carga | Módulo de reglas + campos de marca, sucursal y UTM en el formulario |
+| [Taller y mantenimiento](#taller-repuestos-y-mantenimiento-preventivo) | Órdenes de taller por vehículo, repuestos de inventario y alertas de mantenimiento | Extiende Reparaciones e Inventario; acción planificada diaria |
 | [Tablero](#tablero-de-ventas-y-cuentas-por-cobrar) | Ventas por sucursal y antigüedad de lo que se debe, en una pantalla | Reportes SQL + componente OWL con Chart.js |
 | [Usuarios y permisos](#usuarios-roles-y-permisos) | Cada puesto ve solo lo que necesita | Grupos, permisos por modelo y reglas de registro |
+| [Seguridad y respaldos](#seguridad-doble-factor-altas-y-bajas-y-respaldos) | Doble factor, bajas que cierran todos los accesos, respaldos que se prueban restaurando | Módulo de altas y bajas + scripts de respaldo y verificación |
 | [Consultas SQL](#consultas-sql-sobre-la-base-de-odoo) | Preguntas de negocio respondidas directo en la base | CTE, funciones de ventana, `GROUPING SETS` |
 
-**Tecnologías**: Odoo 19 (ORM, vistas XML, OWL, seguridad), Python, PostgreSQL 16, SQL,
-XML-RPC, API REST, Flask, Docker Compose, pytest, Git.
+**Tecnologías**: Odoo 19 (ORM, vistas XML, OWL, seguridad; CRM, Ventas, Contabilidad, Flota,
+Inventario y Reparaciones), Python, PostgreSQL 16, SQL, XML-RPC, API REST, Flask, Docker Compose,
+pytest, Bash, Git.
 
-**Pruebas**: 74 automatizadas. 41 en Odoo (23 de leasing, 10 de WhatsApp y 8 del tablero),
-26 del formulario web (una de punta a punta contra el Odoo real) y 7 del simulador de WhatsApp.
+**Pruebas**: 109 automatizadas. 70 en Odoo (31 de leasing y facturación, 10 de WhatsApp, 9 del
+tablero, 7 de asignación de leads, 8 de taller y 5 de altas y bajas), 32 del formulario web (una de
+punta a punta contra el Odoo real) y 7 del simulador de WhatsApp. Además, la verificación de
+respaldos restaura y compara cada respaldo.
 
 **Decisiones que vale la pena mirar**
 - La integración usa un usuario técnico con permisos mínimos y una API key con vencimiento, nunca
@@ -36,6 +45,11 @@ XML-RPC, API REST, Flask, Docker Compose, pytest, Git.
   ([detalle](#consultas-sql-sobre-la-base-de-odoo)).
 - Los reportes SQL del tablero declaran sus dependencias, para que no muestren datos viejos dentro
   de la misma operación.
+- Una cuota facturada no se marca pagada a mano: su estado lo calcula Odoo desde la factura, así que
+  leasing y contabilidad nunca se contradicen. El tablero la cuenta una sola vez.
+- Un respaldo solo cuenta si se restauró. La verificación encontró dos fallas propias antes de darla
+  por buena: comparaba solo una tabla (un `docker exec` se comía la lista) y dejaba bases temporales
+  sin borrar.
 
 ## Requisitos
 - Docker Desktop
@@ -56,13 +70,34 @@ docker compose up -d
 La primera vez, Odoo muestra el gestor de bases de datos: crea una base (p. ej. `demo`)
 con datos de ejemplo. La contraseña maestra está en `config/odoo.conf` (`admin_passwd`).
 
+Luego instala los módulos propios (sus dependencias de Odoo se instalan solas):
+
+```bash
+docker compose run --rm odoo odoo -d demo -i fleet_leasing,fleet_leasing_whatsapp,crm_lead_routing,fleet_workshop,business_dashboard,user_lifecycle --stop-after-init
+docker compose restart odoo
+```
+
+Y para correr todas las pruebas de Odoo:
+
+```bash
+docker compose run --rm odoo odoo -d demo -u fleet_leasing,fleet_leasing_whatsapp,crm_lead_routing,fleet_workshop,business_dashboard,user_lifecycle --test-tags /fleet_leasing,/fleet_leasing_whatsapp,/crm_lead_routing,/fleet_workshop,/business_dashboard,/user_lifecycle --stop-after-init
+```
+
 ## Estructura
 
 ```
 docker-compose.yml   # servicios db + odoo + lead-form + whatsapp-mock + mailpit
 config/odoo.conf     # configuración del servidor Odoo
 addons/              # módulos propios (montados en /mnt/extra-addons)
+  fleet_leasing/           contratos, cuotas, facturación y recordatorios
+  fleet_leasing_whatsapp/  avisos por WhatsApp
+  crm_lead_routing/        asignación de leads por marca y sucursal
+  fleet_workshop/          taller, repuestos y mantenimiento preventivo
+  business_dashboard/      tablero de ventas y cuentas por cobrar
+  user_lifecycle/          altas, bajas y doble factor
 integrations/        # aplicaciones externas que hablan con Odoo por API
+scripts/backup/      # respaldo y verificación de restauración
+docs/                # manual de usuario y capturas
 ```
 
 ## Módulo `fleet_leasing`: contratos de leasing de vehículos
@@ -97,6 +132,17 @@ puede enviar el aviso a mano desde *Cuotas por cobrar → Enviar recordatorio*.
 | Correo recibido (Mailpit) | Historial del contrato |
 |---|---|
 | ![Correo de cuota vencida](docs/img/recordatorio_correo.jpg) | ![Tarea y correo en el contrato](docs/img/recordatorio_historial.jpg) |
+
+### Facturación de cuotas conciliada con contabilidad
+
+Cada cuota se convierte en una factura de cliente (producto *Cuota de leasing* u *Opción de compra*),
+con el vencimiento de la cuota:
+- Una acción planificada diaria factura lo que vence en los próximos 10 días
+  (`fleet_leasing.invoice_days_before`). Cobros también puede facturar a mano con **Facturar**.
+- El estado de una cuota facturada lo decide la contabilidad: queda **pagada** cuando la factura se
+  paga, y vuelve a **pendiente** si una nota de crédito revierte la factura; entonces se puede facturar
+  de nuevo. Registrar el pago desde la cuota abre el pago de la factura, para que quede conciliado.
+- El contrato tiene un botón con sus facturas, y cada factura sabe de qué cuota viene.
 
 **Permisos por rol** (con los grupos que ya trae Odoo)
 
@@ -259,6 +305,85 @@ la parte a la que tiene acceso.
 **Pruebas**: 8, que cubren solo pedidos confirmados, ventas por sucursal, tramos de antigüedad,
 notas de crédito, facturas pagadas, cuotas de leasing y permisos por rol.
 
+## Asignación de leads por marca y sucursal
+
+El módulo [`addons/crm_lead_routing`](addons/crm_lead_routing) reparte los leads como lo haría un
+grupo multimarca: cada **regla** dice qué marcas y qué sucursales cubre, a qué equipo van y entre qué
+vendedores se reparten (*CRM → Configuración → Asignación por marca y sucursal*).
+
+- Al crearse un lead sin vendedor, gana la primera regla que coincida con su **marca de interés** y la
+  **sucursal** que eligió el cliente. El lead va al vendedor de esa regla con **menos oportunidades
+  abiertas** y queda una nota con el porqué.
+- Corre con permisos de sistema solo para contar la carga, así que funciona igual cuando el lead lo
+  crea el usuario técnico del formulario web.
+- El formulario web ahora pregunta marca y sucursal (opcionales) y guarda la **campaña** del anuncio
+  (`utm_source`, `utm_medium`, `utm_campaign`). Si la campaña no existe en Odoo, la crea, así los
+  anuncios nuevos aparecen en los reportes sin configurarlos antes.
+
+**Pruebas**: 7 en Odoo (prioridad de reglas, marca contra sucursal, reparto por carga, empates, leads
+ya asignados, sin regla, creación por API) y 6 nuevas en el formulario, incluida la de punta a punta:
+un lead de BMW desde una campaña de Facebook llega a *Sucursal Escazú* con su vendedor.
+
+## Taller, repuestos y mantenimiento preventivo
+
+El módulo [`addons/fleet_workshop`](addons/fleet_workshop) une **Reparaciones** e **Inventario** de
+Odoo con Flota:
+
+- Cada orden de taller es de un **vehículo**, con su kilometraje de ingreso. Los **repuestos** salen
+  del inventario.
+- Al terminarla queda registrada como **servicio del vehículo** con el costo de los repuestos, así el
+  costo por vehículo (ver `sql/06_costo_de_flota.sql`) incluye el taller.
+- **Plan de mantenimiento** por vehículo: cada X km o Y meses, lo que llegue primero. Estado *al día*,
+  *próximo* o *vencido*, y un mantenimiento preventivo terminado reinicia el plan.
+- **Alerta diaria**: tarea para el encargado de flota y correo al **cliente de leasing** (o al
+  conductor), una vez por ciclo.
+
+**Pruebas**: 8 (próximo mantenimiento por fecha y por km, estados, reinicio del plan, costo en Flota,
+salida de inventario, reparación sin reinicio, alerta única y destinatario de leasing).
+
+## Seguridad: doble factor, altas y bajas, y respaldos
+
+**Doble factor obligatorio** para empleados (`auth_totp.policy = employee_required`): quien no use una
+app autenticadora recibe un código por correo al entrar. Las API keys de las integraciones no se ven
+afectadas.
+
+**Altas y bajas** ([`addons/user_lifecycle`](addons/user_lifecycle), en *Ajustes → Usuarios y compañías
+→ Altas y bajas*):
+- **Alta** desde una **plantilla de rol** (vendedor, gerente, cobros, flota, taller): la persona recibe un
+  correo para elegir su propia contraseña.
+- **Baja** en un paso: sus leads abiertos, tareas y contratos pasan a un reemplazo, sus **API keys se
+  revocan**, el usuario se archiva (Odoo incluye `active` en el token de sesión, así que **sus sesiones
+  abiertas se cierran**) y queda constancia en su ficha.
+
+**Respaldos probados** ([`scripts/backup`](scripts/backup)):
+
+```bash
+scripts/backup/backup.sh demo 14      # base de datos + adjuntos + manifiesto con conteos; conserva 14 días
+scripts/backup/restore_check.sh       # restaura el último en una base temporal, compara y la borra
+```
+
+```
+Probando demo_20261209_092323 en la base temporal 'restore_check_1796829863'...
+  ok    adjuntos (filestore)         751
+  ok    res_partner                  49
+  ok    crm_lead                     48
+  ...
+  ok    fleet_leasing_installment    86
+  ok    usuario administrador        admin
+Restauración verificada.
+```
+
+Si algo no cuadra termina con error, así que sirve como tarea programada que avise.
+
+**Pruebas**: 5 (política de doble factor, alta con grupos e invitación, correo duplicado, baja completa
+con reasignación, revocación y cierre de sesiones, y protecciones contra darse de baja a uno mismo o al
+administrador).
+
+## Manual de usuario
+
+[`docs/manual_usuario.md`](docs/manual_usuario.md): guía por puesto (ventas, flota, cobros, taller y
+administración), paso a paso.
+
 ## Usuarios, roles y permisos
 
 [`scripts/setup_users.py`](scripts/setup_users.py) crea por XML-RPC cuatro usuarios de prueba,
@@ -336,3 +461,5 @@ docker compose down                               # detener (los datos quedan en
 ## Siguientes pasos
 - Migrar el formulario web de XML-RPC a la API JSON-2 (XML-RPC se elimina en Odoo 22).
 - Conectar una cuenta real de WhatsApp Business: solo cambian los parámetros del sistema.
+- Desplegar en la nube (por ejemplo, una VM con Docker Compose detrás de un proxy con HTTPS) y
+  copiar los respaldos a un almacenamiento externo.
