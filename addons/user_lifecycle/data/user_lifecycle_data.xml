@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Doble factor obligatorio para empleados: quien no use app autenticadora
+             recibe un código por correo al iniciar sesión. Las API keys no se ven afectadas. -->
+        <record id="param_totp_policy" model="ir.config_parameter">
+            <field name="key">auth_totp.policy</field>
+            <field name="value">employee_required</field>
+        </record>
+
+        <record id="role_salesman" model="user.role.template">
+            <field name="name">Vendedor</field>
+            <field name="sequence">10</field>
+            <field name="description">Ve y trabaja solo sus propios leads, cotizaciones y pedidos.</field>
+            <field name="group_ids" eval="[(6, 0, [ref('sales_team.group_sale_salesman')])]"/>
+        </record>
+        <record id="role_sales_manager" model="user.role.template">
+            <field name="name">Gerente de ventas</field>
+            <field name="sequence">20</field>
+            <field name="description">Todo el CRM y ventas de su compañía, reglas de asignación y tablero.</field>
+            <field name="group_ids" eval="[(6, 0, [ref('sales_team.group_sale_manager')])]"/>
+        </record>
+        <record id="role_collections" model="user.role.template">
+            <field name="name">Cobros y facturación</field>
+            <field name="sequence">30</field>
+            <field name="description">Facturas, pagos y cuotas de leasing; lee contratos y vehículos.</field>
+            <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]"/>
+        </record>
+        <record id="role_fleet" model="user.role.template">
+            <field name="name">Encargado de flota</field>
+            <field name="sequence">40</field>
+            <field name="description">Vehículos, contratos de leasing y planes de mantenimiento.</field>
+            <field name="group_ids" eval="[(6, 0, [ref('fleet.fleet_group_manager')])]"/>
+        </record>
+        <record id="role_workshop" model="user.role.template">
+            <field name="name">Taller y repuestos</field>
+            <field name="sequence">50</field>
+            <field name="description">Órdenes de reparación e inventario de repuestos.</field>
+            <field name="group_ids" eval="[(6, 0, [ref('stock.group_stock_user')])]"/>
+        </record>
+    </data>
+</odoo>

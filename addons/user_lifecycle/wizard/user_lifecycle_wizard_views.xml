@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_user_onboarding_wizard_form" model="ir.ui.view">
+        <field name="name">user.onboarding.wizard.form</field>
+        <field name="model">user.onboarding.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Alta de usuario">
+                <group>
+                    <field name="name"/>
+                    <field name="login" widget="email"/>
+                    <field name="role_id" options="{'no_create': True}"/>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                    <field name="send_invitation"/>
+                </group>
+                <p class="text-muted">
+                    La persona recibe un correo para elegir su contraseña. Al entrar, Odoo le pide el
+                    doble factor.
+                </p>
+                <footer>
+                    <button name="action_create_user" type="object" string="Crear usuario" class="btn-primary"/>
+                    <button string="Cancelar" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_user_onboarding_wizard" model="ir.actions.act_window">
+        <field name="name">Alta de usuario</field>
+        <field name="res_model">user.onboarding.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_user_offboarding_wizard_form" model="ir.ui.view">
+        <field name="name">user.offboarding.wizard.form</field>
+        <field name="model">user.offboarding.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Baja de usuario">
+                <group>
+                    <field name="user_id" options="{'no_create': True}"/>
+                    <field name="successor_id" options="{'no_create': True}"/>
+                    <field name="reason"/>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="not user_id">
+                    Se pasan al reemplazo <field name="open_lead_count" class="fw-bold"/> lead(s) abiertos,
+                    <field name="activity_count" class="fw-bold"/> tarea(s) y
+                    <field name="contract_count" class="fw-bold"/> contrato(s) de leasing.
+                    Se revocan <field name="apikey_count" class="fw-bold"/> API key(s) y el usuario se archiva.
+                </div>
+                <footer>
+                    <button name="action_offboard" type="object" string="Dar de baja" class="btn-danger"
+                            confirm="¿Dar de baja a este usuario? Sus integraciones dejarán de funcionar."/>
+                    <button string="Cancelar" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_user_offboarding_wizard" model="ir.actions.act_window">
+        <field name="name">Baja de usuario</field>
+        <field name="res_model">user.offboarding.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="base.model_res_users"/>
+        <field name="binding_view_types">form</field>
+        <field name="group_ids" eval="[(4, ref('base.group_erp_manager'))]"/>
+    </record>
+</odoo>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_user_role_template_list" model="ir.ui.view">
+        <field name="name">user.role.template.list</field>
+        <field name="model">user.role.template</field>
+        <field name="arch" type="xml">
+            <list string="Plantillas de rol" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="group_ids" widget="many2many_tags"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_user_role_template" model="ir.actions.act_window">
+        <field name="name">Plantillas de rol</field>
+        <field name="res_model">user.role.template</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem id="menu_user_lifecycle" name="Altas y bajas" parent="base.menu_users" sequence="5"
+              groups="base.group_erp_manager"/>
+    <menuitem id="menu_user_onboarding" name="Alta de usuario" parent="menu_user_lifecycle"
+              action="action_user_onboarding_wizard" sequence="10"/>
+    <menuitem id="menu_user_offboarding" name="Baja de usuario" parent="menu_user_lifecycle"
+              action="action_user_offboarding_wizard" sequence="20"/>
+    <menuitem id="menu_user_role_template" name="Plantillas de rol" parent="menu_user_lifecycle"
+              action="action_user_role_template" sequence="30"/>
+</odoo>

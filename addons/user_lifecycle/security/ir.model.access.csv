@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_role_template_admin,user.role.template admin,model_user_role_template,base.group_erp_manager,1,1,1,1
+access_onboarding_admin,user.onboarding.wizard admin,model_user_onboarding_wizard,base.group_erp_manager,1,1,1,0
+access_offboarding_admin,user.offboarding.wizard admin,model_user_offboarding_wizard,base.group_erp_manager,1,1,1,0
