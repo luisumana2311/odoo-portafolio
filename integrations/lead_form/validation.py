@@ -1,7 +1,7 @@
 """Validation of the quote form. Has no Flask or Odoo dependencies: easy to test."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 VEHICLE_TYPES = {
@@ -12,6 +12,12 @@ VEHICLE_TYPES = {
     "flotilla": "Flotilla (varios tipos)",
 }
 TERMS = (12, 24, 36, 48, 60)
+# Marcas que vende el grupo y sucursales; los nombres son los de Odoo (marca de Flota y
+# equipo de ventas "Sucursal <nombre>"). Ambos campos son opcionales.
+BRANDS = ("Toyota", "Hyundai", "Nissan", "Suzuki", "BYD", "BMW", "Audi")
+BRANCHES = ("San José", "Escazú", "Cartago")
+UTM_FIELDS = ("utm_source", "utm_medium", "utm_campaign")
+UTM_RE = re.compile(r"^[\w\-. ]{1,100}$")
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_RE = re.compile(r"^\+?[\d\s\-()]{8,20}$")
@@ -28,6 +34,9 @@ class LeadRequest:
     term_months: int
     budget: Decimal | None
     message: str
+    brand: str = ""
+    branch: str = ""
+    utm: dict[str, str] = field(default_factory=dict)
 
     @property
     def vehicle_label(self) -> str:
@@ -87,12 +96,32 @@ def validate(form) -> tuple[LeadRequest | None, dict[str, str]]:
 
     message = get("mensaje")[:2000]
 
+    brand = get("marca")
+    if brand and brand not in BRANDS:
+        errors["marca"] = "Elige una marca de la lista."
+    branch = get("sucursal")
+    if branch and branch not in BRANCHES:
+        errors["sucursal"] = "Elige una sucursal de la lista."
+    utm = clean_utm(form)
+
     if form.get("acepta") != "on":
         errors["acepta"] = "Necesitamos tu autorización para contactarte."
 
     if errors:
         return None, errors
-    return LeadRequest(name, email, phone, company, vehicle_type, quantity, term, budget, message), {}
+    return LeadRequest(name, email, phone, company, vehicle_type, quantity, term, budget, message,
+                       brand, branch, utm), {}
+
+
+def clean_utm(params) -> dict[str, str]:
+    """Campaign parameters from the ad link. Anything odd is dropped, never an error: the
+    visitor didn't type them."""
+    utm = {}
+    for key in UTM_FIELDS:
+        value = (params.get(key) or "").strip()
+        if UTM_RE.match(value):
+            utm[key] = value
+    return utm
 
 
 def is_spam(form) -> bool:

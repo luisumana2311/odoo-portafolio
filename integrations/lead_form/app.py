@@ -10,7 +10,7 @@ from flask import Flask, redirect, render_template, request, url_for
 
 from leads import LeadService
 from odoo_client import OdooClient, OdooError
-from validation import TERMS, VEHICLE_TYPES, is_spam, validate
+from validation import BRANCHES, BRANDS, TERMS, UTM_FIELDS, VEHICLE_TYPES, clean_utm, is_spam, validate
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 _logger = logging.getLogger("lead_form")
@@ -31,11 +31,14 @@ def create_app(service: LeadService | None = None) -> Flask:
     def render_form(values=None, errors=None, status=200, general_error=None):
         return render_template(
             "form.html",
-            values=values or {"cantidad": "1", "plazo": "36"},
+            values=values or {"cantidad": "1", "plazo": "36", **clean_utm(request.args)},
             errors=errors or {},
             general_error=general_error,
             vehicle_types=VEHICLE_TYPES,
             terms=TERMS,
+            brands=BRANDS,
+            branches=BRANCHES,
+            utm_fields=UTM_FIELDS,
         ), status
 
     @app.get("/")

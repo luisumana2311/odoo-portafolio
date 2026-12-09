@@ -50,3 +50,18 @@ def test_honeypot():
     assert is_spam({"sitio_web": "http://spam.example"})
     assert not is_spam({"sitio_web": ""})
     assert not is_spam({})
+
+
+def test_brand_and_branch_are_optional_but_checked(valid_form):
+    req, errors = validate(valid_form)
+    assert not errors and req.brand == "" and req.branch == ""
+    valid_form.update(marca="Ferrari", sucursal="Liberia")
+    _, errors = validate(valid_form)
+    assert set(errors) == {"marca", "sucursal"}
+
+
+def test_utm_odd_values_are_dropped(valid_form):
+    valid_form.update(utm_source="facebook", utm_medium="<script>", utm_campaign="x" * 101)
+    req, errors = validate(valid_form)
+    assert not errors
+    assert req.utm == {"utm_source": "facebook"}

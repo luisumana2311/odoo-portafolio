@@ -32,6 +32,15 @@ class LeadService:
             self._ids[key] = found[0] if found else False
         return self._ids[key]
 
+    def _lookup_or_create(self, model: str, name: str) -> int:
+        """For campaign data: an unknown source, medium or campaign is created, so new ads
+        show up in Odoo's reports without anyone setting them up first."""
+        found = self._lookup(model, name)
+        if not found:
+            found = self.client.execute(model, "create", [{"name": name}])[0]
+            self._ids[f"{model}:{name}"] = found
+        return found
+
     # --- Main flow ---------------------------------------------------------------
     def submit(self, req: LeadRequest) -> LeadResult:
         duplicate = self._find_recent_open_lead(req.email)
@@ -78,8 +87,19 @@ class LeadService:
             vals["team_id"] = team_id
         if tag_id := self._lookup("crm.tag", TAG_NAME):
             vals["tag_ids"] = [(6, 0, [tag_id])]
-        if source_id := self._lookup("utm.source", SOURCE_NAME):
+        if req.branch and (branch_id := self._lookup("crm.team", f"Sucursal {req.branch}")):
+            vals["team_id"] = branch_id   # Odoo's routing rules use it as the branch the customer chose
+        if req.brand and (brand_id := self._lookup("fleet.vehicle.model.brand", req.brand)):
+            vals["vehicle_brand_id"] = brand_id
+        utm_source = req.utm.get("utm_source")
+        if utm_source:
+            vals["source_id"] = self._lookup_or_create("utm.source", utm_source)
+        elif source_id := self._lookup("utm.source", SOURCE_NAME):
             vals["source_id"] = source_id
+        if medium := req.utm.get("utm_medium"):
+            vals["medium_id"] = self._lookup_or_create("utm.medium", medium)
+        if campaign := req.utm.get("utm_campaign"):
+            vals["campaign_id"] = self._lookup_or_create("utm.campaign", campaign)
         return vals
 
     @staticmethod
@@ -87,11 +107,15 @@ class LeadService:
         budget = f"US$ {req.budget:,.2f} por vehículo" if req.budget else "no indicado"
         rows = [
             ("Tipo de vehículo", req.vehicle_label),
+            ("Marca de interés", req.brand or "no indicada"),
+            ("Sucursal preferida", req.branch or "no indicada"),
             ("Cantidad", str(req.quantity)),
             ("Plazo deseado", f"{req.term_months} meses"),
             ("Presupuesto", budget),
             ("Teléfono", req.phone),
         ]
+        if req.utm:
+            rows.append(("Campaña", " / ".join(req.utm.values())))
         items = "".join(f"<li><b>{escape(k)}:</b> {escape(v)}</li>" for k, v in rows)
         message = f"<p>{escape(req.message)}</p>" if req.message else ""
         return f"<p><b>{escape(heading)}</b></p><ul>{items}</ul>{message}"

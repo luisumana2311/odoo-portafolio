@@ -70,3 +70,12 @@ def test_honeypot_is_silently_discarded(client, service, valid_form):
 
 def test_health(client):
     assert client.get("/health").get_json() == {"status": "ok"}
+
+
+def test_campaign_link_is_kept_in_the_form(client, service, valid_form):
+    page = client.get("/?utm_source=facebook&utm_campaign=leasing-dic&utm_medium=<b>").get_data(as_text=True)
+    assert 'name="utm_source" value="facebook"' in page
+    assert 'name="utm_campaign" value="leasing-dic"' in page
+    assert 'name="utm_medium"' not in page               # "<b>" isn't a valid campaign value
+    client.post("/", data={**valid_form, "utm_source": "facebook"})
+    assert service.received[0].utm == {"utm_source": "facebook"}

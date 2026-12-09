@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_routing_rule_user,crm.lead.routing.rule user (read),model_crm_lead_routing_rule,sales_team.group_sale_salesman,1,0,0,0
+access_routing_rule_manager,crm.lead.routing.rule manager,model_crm_lead_routing_rule,sales_team.group_sale_manager,1,1,1,1
+access_brand_salesman,fleet.vehicle.model.brand salesman (read),fleet.model_fleet_vehicle_model_brand,sales_team.group_sale_salesman,1,0,0,0

@@ -70,3 +70,32 @@ def test_lookups_are_cached(valid_form):
     service.submit(_request(valid_form))
     service.submit(_request(valid_form))
     assert len(client.called("crm.tag", "search")) == 1
+
+
+def test_brand_branch_and_campaign(valid_form):
+    valid_form.update(marca="BMW", sucursal="Cartago",
+                      utm_source="facebook", utm_medium="cpc", utm_campaign="leasing-dic")
+    client = FakeClient()
+    LeadService(client).submit(_request(valid_form))
+    vals = client.called("crm.lead", "create")[0][2][0][0]
+    assert vals["vehicle_brand_id"] == 62
+    assert vals["team_id"] == 5                          # "Sucursal Cartago", not the default team
+    assert (vals["source_id"], vals["medium_id"], vals["campaign_id"]) == (12, 13, 14)
+    assert "BMW" in vals["description"] and "leasing-dic" in vals["description"]
+
+
+def test_new_campaign_is_created(valid_form):
+    valid_form.update(utm_source="tiktok", utm_campaign="nueva")
+    client = FakeClient(unknown={"utm.source", "utm.campaign"})
+    LeadService(client).submit(_request(valid_form))
+    vals = client.called("crm.lead", "create")[0][2][0][0]
+    assert vals["source_id"] == 201 and vals["campaign_id"] == 203
+    assert [c[2][0] for c in client.called("utm.campaign", "create")] == [[{"name": "nueva"}]]
+
+
+def test_no_brand_or_branch_keeps_defaults(valid_form):
+    client = FakeClient()
+    LeadService(client).submit(_request(valid_form))
+    vals = client.called("crm.lead", "create")[0][2][0][0]
+    assert "vehicle_brand_id" not in vals and vals["team_id"] == 1
+    assert vals["source_id"] == 12 and "medium_id" not in vals

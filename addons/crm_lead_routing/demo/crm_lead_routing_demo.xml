@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sucursales de ejemplo (en Odoo cada sucursal es un equipo de ventas). -->
+    <record id="team_san_jose" model="crm.team">
+        <field name="name">Sucursal San José</field>
+    </record>
+    <record id="team_escazu" model="crm.team">
+        <field name="name">Sucursal Escazú</field>
+    </record>
+    <record id="team_cartago" model="crm.team">
+        <field name="name">Sucursal Cartago</field>
+    </record>
+
+    <record id="rule_premium" model="crm.lead.routing.rule">
+        <field name="name">Premium (Audi y BMW) – Escazú</field>
+        <field name="sequence">10</field>
+        <field name="brand_ids" eval="[(6, 0, [ref('fleet.brand_audi'), ref('fleet.brand_bmw')])]"/>
+        <field name="team_id" ref="team_escazu"/>
+        <field name="user_ids" eval="[(6, 0, [ref('base.user_admin')])]"/>
+    </record>
+    <record id="rule_cartago" model="crm.lead.routing.rule">
+        <field name="name">Cliente de Cartago – Sucursal Cartago</field>
+        <field name="sequence">20</field>
+        <field name="branch_ids" eval="[(6, 0, [ref('team_cartago')])]"/>
+        <field name="team_id" ref="team_cartago"/>
+        <field name="user_ids" eval="[(6, 0, [ref('base.user_demo')])]"/>
+    </record>
+    <record id="rule_volume" model="crm.lead.routing.rule">
+        <field name="name">Toyota, Hyundai, BYD y resto – San José</field>
+        <field name="sequence">90</field>
+        <field name="team_id" ref="team_san_jose"/>
+        <field name="user_ids" eval="[(6, 0, [ref('base.user_admin'), ref('base.user_demo')])]"/>
+    </record>
+</odoo>

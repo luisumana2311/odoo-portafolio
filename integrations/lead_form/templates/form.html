@@ -50,6 +50,28 @@
     </div>
     <div class="row">
         <div class="field">
+            <label for="marca">Marca de interés <span class="optional">(opcional)</span></label>
+            <select {{ attrs("marca") }}>
+                <option value="">Cualquiera / no sé</option>
+                {% for b in brands %}
+                <option value="{{ b }}" {% if values.get('marca') == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+            </select>
+            {{ err("marca") }}
+        </div>
+        <div class="field">
+            <label for="sucursal">Sucursal más cercana <span class="optional">(opcional)</span></label>
+            <select {{ attrs("sucursal") }}>
+                <option value="">Cualquiera</option>
+                {% for s in branches %}
+                <option value="{{ s }}" {% if values.get('sucursal') == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+            {{ err("sucursal") }}
+        </div>
+    </div>
+    <div class="row">
+        <div class="field">
             <label for="plazo">Plazo</label>
             <select {{ attrs("plazo") }}>
                 {% for t in terms %}
@@ -68,6 +90,11 @@
         <label for="mensaje">Comentarios <span class="optional">(opcional)</span></label>
         <textarea {{ attrs("mensaje") }} rows="3">{{ values.get('mensaje', '') }}</textarea>
     </div>
+
+    <!-- Campaign of the ad link (?utm_source=...), kept across a failed submission -->
+    {% for key in utm_fields %}{% if values.get(key) %}
+    <input type="hidden" name="{{ key }}" value="{{ values.get(key) }}">
+    {% endif %}{% endfor %}
 
     <!-- Honeypot anti-spam: hidden from people, bots fill it in -->
     <div class="hp" aria-hidden="true">

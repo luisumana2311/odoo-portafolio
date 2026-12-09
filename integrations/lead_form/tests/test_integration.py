@@ -28,6 +28,7 @@ def odoo():
 
 def test_lead_round_trip(odoo, valid_form):
     valid_form["email"] = f"prueba-{uuid.uuid4().hex[:8]}@example.com"
+    valid_form.update(marca="BMW", sucursal="Escazú", utm_source="facebook", utm_campaign="prueba-e2e")
     req, _ = validate(valid_form)
     service = LeadService(odoo)
 
@@ -35,11 +36,16 @@ def test_lead_round_trip(odoo, valid_form):
     try:
         assert first.created
         lead = odoo.execute("crm.lead", "read", [first.lead_id],
-                            fields=["email_from", "type", "tag_ids", "source_id", "team_id", "user_id", "expected_revenue"])[0]
+                            fields=["email_from", "type", "tag_ids", "source_id", "campaign_id", "team_id", "user_id",
+                                    "expected_revenue", "vehicle_brand_id", "routing_rule_id"])[0]
         assert lead["email_from"] == req.email
         assert lead["type"] == "lead"
         assert lead["tag_ids"] and lead["source_id"] and lead["team_id"]
-        assert lead["user_id"] is False
+        assert lead["vehicle_brand_id"][1] == "BMW"
+        assert lead["source_id"][1] == "facebook" and lead["campaign_id"][1] == "prueba-e2e"
+        # Odoo's routing rules (crm_lead_routing) assigned it: BMW goes to the premium branch.
+        assert lead["routing_rule_id"] and lead["user_id"]
+        assert lead["team_id"][1] == "Sucursal Escazú"
         assert lead["expected_revenue"] == 105000.0
 
         # The same person writes again: no second lead is created.
