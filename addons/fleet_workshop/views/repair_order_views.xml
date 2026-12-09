@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="repair_order_view_form_fleet" model="ir.ui.view">
+        <field name="name">repair.order.form.fleet</field>
+        <field name="model">repair.order</field>
+        <field name="inherit_id" ref="repair.view_repair_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="before">
+                <field name="vehicle_id" options="{'no_create': True}"/>
+                <field name="odometer" invisible="not vehicle_id"/>
+                <field name="is_maintenance" invisible="not vehicle_id"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="fleet_service_id" invisible="not fleet_service_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="repair_order_view_list_fleet" model="ir.ui.view">
+        <field name="name">repair.order.list.fleet</field>
+        <field name="model">repair.order</field>
+        <field name="inherit_id" ref="repair.view_repair_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="before">
+                <field name="vehicle_id" optional="show"/>
+                <field name="license_plate" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="repair_order_view_search_fleet" model="ir.ui.view">
+        <field name="name">repair.order.search.fleet</field>
+        <field name="model">repair.order</field>
+        <field name="inherit_id" ref="repair.view_repair_order_form_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="vehicle_id"/>
+                <field name="license_plate"/>
+                <filter name="filter_maintenance" string="Mantenimiento preventivo" domain="[('is_maintenance', '=', True)]"/>
+                <filter name="group_vehicle" string="Vehículo" context="{'group_by': 'vehicle_id'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

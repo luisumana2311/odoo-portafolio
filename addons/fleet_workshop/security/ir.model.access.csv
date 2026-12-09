@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_repair_fleet_user,repair.order fleet user (read),repair.model_repair_order,fleet.fleet_group_user,1,0,0,0
+access_service_log_stock_user,fleet.vehicle.log.services workshop (create),fleet.model_fleet_vehicle_log_services,stock.group_stock_user,1,1,1,0
+access_odometer_stock_user,fleet.vehicle.odometer workshop (create),fleet.model_fleet_vehicle_odometer,stock.group_stock_user,1,1,1,0
+access_vehicle_stock_user,fleet.vehicle workshop (read/write),fleet.model_fleet_vehicle,stock.group_stock_user,1,1,0,0
+access_service_type_stock_user,fleet.service.type workshop (read),fleet.model_fleet_service_type,stock.group_stock_user,1,0,0,0

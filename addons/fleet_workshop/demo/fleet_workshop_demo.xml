@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Repuestos del taller (productos almacenables de Inventario). -->
+    <record id="part_oil_filter" model="product.product">
+        <field name="name">Filtro de aceite</field>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="standard_price">8.5</field>
+        <field name="list_price">15</field>
+    </record>
+    <record id="part_engine_oil" model="product.product">
+        <field name="name">Aceite de motor 5W-30 (litro)</field>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="standard_price">6</field>
+        <field name="list_price">11</field>
+    </record>
+    <record id="part_brake_pads" model="product.product">
+        <field name="name">Pastillas de freno delanteras</field>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="standard_price">32</field>
+        <field name="list_price">55</field>
+    </record>
+    <record id="quant_part_oil_filter" model="stock.quant">
+        <field name="product_id" ref="part_oil_filter"/>
+        <field name="location_id" ref="stock.stock_location_stock"/>
+        <field name="inventory_quantity">40</field>
+    </record>
+    <record id="quant_part_engine_oil" model="stock.quant">
+        <field name="product_id" ref="part_engine_oil"/>
+        <field name="location_id" ref="stock.stock_location_stock"/>
+        <field name="inventory_quantity">200</field>
+    </record>
+    <record id="quant_part_brake_pads" model="stock.quant">
+        <field name="product_id" ref="part_brake_pads"/>
+        <field name="location_id" ref="stock.stock_location_stock"/>
+        <field name="inventory_quantity">12</field>
+    </record>
+    <function model="stock.quant" name="action_apply_inventory"
+              eval="[[ref('quant_part_oil_filter'), ref('quant_part_engine_oil'), ref('quant_part_brake_pads')]]"/>
+</odoo>

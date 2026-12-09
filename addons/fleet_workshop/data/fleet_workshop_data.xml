@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="service_type_maintenance" model="fleet.service.type">
+            <field name="name">Taller: mantenimiento preventivo</field>
+            <field name="category">service</field>
+        </record>
+        <record id="service_type_repair" model="fleet.service.type">
+            <field name="name">Taller: reparación</field>
+            <field name="category">service</field>
+        </record>
+
+        <record id="ir_cron_maintenance_alerts" model="ir.cron" forcecreate="True">
+            <field name="name">Flota: alertas de mantenimiento</field>
+            <field name="model_id" ref="fleet.model_fleet_vehicle"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_maintenance_alerts()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(DateTime.now() + relativedelta(days=1)).strftime('%Y-%m-%d 13:30:00')"/>
+        </record>
+    </data>
+</odoo>

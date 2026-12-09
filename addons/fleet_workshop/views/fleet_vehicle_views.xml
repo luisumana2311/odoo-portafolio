@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="fleet_vehicle_view_form_workshop" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.workshop</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_repairs" type="object" class="oe_stat_button" icon="fa-wrench"
+                        groups="stock.group_stock_user">
+                    <field name="repair_count" widget="statinfo" string="Taller"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Mantenimiento" name="maintenance">
+                    <group>
+                        <group string="Plan">
+                            <field name="maintenance_interval_km"/>
+                            <field name="maintenance_interval_months"/>
+                        </group>
+                        <group string="Estado">
+                            <field name="maintenance_state" widget="badge"
+                                   decoration-success="maintenance_state == 'ok'"
+                                   decoration-warning="maintenance_state == 'soon'"
+                                   decoration-danger="maintenance_state == 'due'"/>
+                            <field name="last_maintenance_date"/>
+                            <field name="last_maintenance_odometer"/>
+                            <field name="next_maintenance_date"/>
+                            <field name="next_maintenance_odometer"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="fleet_vehicle_view_list_workshop" model="ir.ui.view">
+        <field name="name">fleet.vehicle.list.workshop</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="next_maintenance_date" optional="show"/>
+                <field name="maintenance_state" widget="badge" optional="show"
+                       decoration-success="maintenance_state == 'ok'"
+                       decoration-warning="maintenance_state == 'soon'"
+                       decoration-danger="maintenance_state == 'due'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="fleet_vehicle_view_search_workshop" model="ir.ui.view">
+        <field name="name">fleet.vehicle.search.workshop</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="filter_maintenance_needed" string="Necesita mantenimiento"
+                        domain="[('maintenance_state', 'in', ['soon', 'due'])]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
